@@ -12,6 +12,9 @@ for(const path of paths){
  const description=html.match(/name="description" content="(.*?)"/s)?.[1];assert(description&&!descriptions.has(description),path+' unique description');descriptions.add(description);
  const data=JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);assert(data['@graph'].some(x=>x['@type']==='BreadcrumbList'));
  assert(html.includes('id="rental-form"')&&html.includes('name="date"'),path+' inquiry form');
+ assert(html.includes('name="end_date"')&&html.includes('name="operator"')&&html.includes('name="size_mode"'),path+' rental details');
+ assert((html.match(/data-step="/g)||[]).length===3,path+' three-step flow');
+ assert(!html.includes('r-cards'),path+' compact layout');
  assert(!/\bundefined\b|TODO|Lorem ipsum/.test(html),path+' unfinished text');
  for(const [,url] of html.matchAll(/(?:href|src)="(\/[^"]*)"/g)){
   const clean=url.split('#')[0].split('?')[0];if(!clean)continue;

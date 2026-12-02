@@ -6,7 +6,8 @@ The existing GitHub Pages workflow publishes the rental section with the sales w
 
 ## Content and build
 
-- `src/config/rentals/content.mjs` owns event, city and guide copy.
+- `src/config/rentals/content.mjs` owns event, city and guide copy; `flow.mjs` owns the shared quote-flow copy.
+- The blue rental layout puts a three-step quote flow first: date range/location, approximate dimensions/operator/setting, then contact details. FAQs remain visible below; longer planning copy and location links expand on demand.
 - `scripts/generate-rentals.mjs` generates 33 static HTML pages before `build:preview`, plus the public sitemap.
 - `preview/rental-assets/` contains the shared responsive style and form behavior.
 - Generated `preview/rentals/` is ignored; `npm run build:preview` regenerates it before Vite reads its inputs.
@@ -15,7 +16,7 @@ The existing GitHub Pages workflow publishes the rental section with the sales w
 
 ## Lead intake
 
-Forms use the existing `VITE_LEADS_ENDPOINT` and server validation. The current intake expects a `church_name` field, so rental inquiries are labeled `[Rental] <organization/event>` and their description starts `LED WALL RENTAL INQUIRY`. Date, city, type, setting, page and optional UTM attribution are preserved in the description. The existing backend source field is hard-coded to `facebook`; this change does not alter that backend or treat it as reliable rental attribution. Filter by the rental prefix and use the captured description instead.
+Forms use the existing `VITE_LEADS_ENDPOINT` and server validation. The current intake expects a `church_name` field, so rental inquiries are labeled `[Rental] <organization/event>` and their description starts `LED WALL RENTAL INQUIRY`. Date range, dimensions or sizing help, operator support, city, type, setting, page and optional UTM attribution are preserved in the description. The existing backend source field is hard-coded to `facebook`; this change does not alter that backend or treat it as reliable rental attribution. Filter by the rental prefix and use the captured description instead.
 
 No test lead was added to production. Success/error behavior and the existing field contract are covered by `src/test/rental-inquiry.test.ts`; actual inbox delivery should be checked on the first genuine rental inquiry.
 
