@@ -59,6 +59,7 @@ export function DarkConcept() {
           </a>
           <nav>
             <a href="#inside">The panel</a>
+            <a href="/rentals/">Rentals</a>
             <a href="#possibilities">The experience</a>
             <a className="dc-nav-builder" href={`${import.meta.env.BASE_URL}build/`}>
               {darkConcept.builderNav}
@@ -102,6 +103,10 @@ export function DarkConcept() {
             </button>
           </section>
           <InstallMap />
+          <section className="dc-rental-entry" aria-labelledby="rental-entry-title">
+            <div><p>ARIZONA EVENT RENTALS</p><h2 id="rental-entry-title">A big-screen moment.<br />For your next event.</h2></div>
+            <div><p>LED wall rentals for weddings, corporate events, parties and church services in Phoenix, Scottsdale and beyond.</p><a href="/rentals/">Explore LED wall rentals</a></div>
+          </section>
           <section className="dc-panel" id="inside">
             <div className="dc-section-label">
               <span>01 / THE HARDWARE</span>

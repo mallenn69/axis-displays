@@ -1,4 +1,5 @@
 import { defineConfig } from "vite";
+import { readdirSync } from "node:fs";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath } from "node:url";
@@ -19,6 +20,12 @@ export default defineConfig({
   build: {
     rollupOptions: {
       input: {
+        ...Object.fromEntries([
+          ["rentals", resolve("./preview/rentals/index.html")],
+          ...readdirSync(resolve("./preview/rentals"), { withFileTypes: true })
+            .filter(entry => entry.isDirectory())
+            .map(entry => [`rental-${entry.name}`, resolve(`./preview/rentals/${entry.name}/index.html`)]),
+        ]),
         main: resolve("./preview/index.html"),
         build: resolve("./preview/build/index.html"),
         start: resolve("./preview/start/index.html"),

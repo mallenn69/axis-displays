@@ -12,7 +12,9 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "build:preview": "vite build --config vite.preview.config.ts"
+    "build:preview": "vite build --config vite.preview.config.ts",
+    "prebuild:preview": "node scripts/generate-rentals.mjs",
+    "check:rentals": "node scripts/check-rentals.mjs"
   },
   "overrides": {
     "rolldown": "1.2.1"

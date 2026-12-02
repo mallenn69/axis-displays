@@ -1,0 +1,24 @@
+import {readFileSync,existsSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import {origin,events,cities,guides} from '../src/config/rentals/content.mjs';
+const paths=['/rentals/',...[...events,...cities,...guides].map(p=>`/rentals/${p.slug}/`)];
+const titles=new Set(),descriptions=new Set();
+for(const path of paths){
+ const html=readFileSync(`dist-preview${path}index.html`,'utf8');
+ assert.equal((html.match(/<h1[ >]/g)||[]).length,1,path+' needs one heading');
+ assert(html.includes(`rel="canonical" href="${origin+path}"`),path+' canonical');
+ assert(!html.includes('noindex'),path+' is indexable');
+ const title=html.match(/<title>(.*?)<\/title>/s)?.[1];assert(title&&!titles.has(title),path+' unique title');titles.add(title);
+ const description=html.match(/name="description" content="(.*?)"/s)?.[1];assert(description&&!descriptions.has(description),path+' unique description');descriptions.add(description);
+ const data=JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);assert(data['@graph'].some(x=>x['@type']==='BreadcrumbList'));
+ assert(html.includes('id="rental-form"')&&html.includes('name="date"'),path+' inquiry form');
+ assert(!/\bundefined\b|TODO|Lorem ipsum/.test(html),path+' unfinished text');
+ for(const [,url] of html.matchAll(/(?:href|src)="(\/[^"]*)"/g)){
+  const clean=url.split('#')[0].split('?')[0];if(!clean)continue;
+  assert(existsSync('dist-preview'+clean+(clean.endsWith('/')?'index.html':'')),path+' broken link '+url);
+ }
+}
+const sitemap=readFileSync('dist-preview/sitemap.xml','utf8');for(const path of paths)assert(sitemap.includes(origin+path));
+assert(!readFileSync('dist-preview/index.html','utf8').includes('noindex,nofollow'));
+assert(readFileSync('dist-preview/robots.txt','utf8').includes('sitemap.xml'));
+console.log(`Verified ${paths.length} static rental pages: unique metadata, canonicals, structured data, forms, sitemap and all local asset/page links.`);

@@ -1,0 +1,11 @@
+import {describe,it,expect,vi,afterEach} from 'vitest';
+import {rentalPayload,submitRental} from '../lib/rental-inquiry';
+const data=()=>{const f=new FormData();Object.entries({name:'Test Planner',organization:'Test event',email:'test@example.com',phone:'6025550100',city:'Scottsdale',date:'2027-05-01',event:'Weddings',setting:'Indoors',details:'Reception at a venue; 120 guests.'}).forEach(([k,v])=>f.set(k,v));return f;};
+const input=()=>({data:data(),id:'1fddfbcd-639d-44b6-83c1-3d5bc5517fba',page:'scottsdale'});
+afterEach(()=>vi.unstubAllGlobals());
+describe('Rental intake',()=>{
+ it('maps rental fields to the existing intake and retains lead context without leaking referral query strings',()=>{const f=rentalPayload({...input(),search:'?utm_source=google&utm_campaign=rentals',referrer:'https://example.com/private?email=person@example.com'});expect(f.get('church_name')).toBe('[Rental] Test event');expect(f.get('state')).toBe('Arizona');expect(f.get('description')).toContain('Date: 2027-05-01');expect(f.get('description')).toContain('Page: /rentals/scottsdale/');expect(f.get('description')).toContain('utm_source: google');expect(f.get('description')).not.toContain('person@example.com');});
+ it('rejects missing details and invalid contact information before sending',()=>{const i=input();i.data.set('email','bad');expect(()=>rentalPayload(i)).toThrow();i.data.set('email','test@example.com');i.data.set('details',' ');expect(()=>rentalPayload(i)).toThrow();});
+ it('does not report success on HTTP or application errors',async()=>{vi.stubGlobal('fetch',vi.fn().mockResolvedValue({ok:false,json:async()=>({success:true})}));await expect(submitRental({...input(),endpoint:'https://example.com/intake'})).rejects.toThrow();vi.stubGlobal('fetch',vi.fn().mockResolvedValue({ok:true,json:async()=>({success:false})}));await expect(submitRental({...input(),endpoint:'https://example.com/intake'})).rejects.toThrow();});
+ it('sends one multipart request with an idempotency key and accepts confirmed success',async()=>{const fetcher=vi.fn().mockResolvedValue({ok:true,json:async()=>({success:true})});vi.stubGlobal('fetch',fetcher);await submitRental({...input(),endpoint:'https://example.com/intake'});expect(fetcher).toHaveBeenCalledTimes(1);expect(fetcher.mock.calls[0][1].body.get('submission_id')).toBe(input().id);});
+});
