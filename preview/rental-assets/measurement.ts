@@ -1,5 +1,6 @@
 import { trafficAllowed, trafficChoice, setTrafficChoice, trackTraffic } from '../../src/lib/traffic';
 import { measurementAllowed, setMeasurementAllowed, startPixel } from '../../src/lib/meta-pixel';
+export function initRentalMeasurement() {
 const panel = document.querySelector<HTMLElement>('#r-preferences-panel')!;
 const analytics = document.querySelector<HTMLInputElement>('#r-analytics')!;
 const ads = document.querySelector<HTMLInputElement>('#r-ads')!;
@@ -16,3 +17,5 @@ document.querySelector('#r-preferences-save')?.addEventListener('click', () => s
 document.querySelector('#r-preferences-decline')?.addEventListener('click', () => save(false, false));
 if (!trafficChoice()) open();
 start();
+
+}

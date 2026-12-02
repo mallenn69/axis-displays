@@ -26,3 +26,7 @@ const sitemap=readFileSync('dist-preview/sitemap.xml','utf8');for(const path of 
 assert(!readFileSync('dist-preview/index.html','utf8').includes('noindex,nofollow'));
 assert(readFileSync('dist-preview/robots.txt','utf8').includes('sitemap.xml'));
 console.log(`Verified ${paths.length} static rental pages: unique metadata, canonicals, structured data, forms, sitemap and all local asset/page links.`);
+
+const rentalHtml=readFileSync('dist-preview/rentals/index.html','utf8');
+const rentalScripts=[...rentalHtml.matchAll(/<script[^>]+src="([^"]+)"/g)].map(([,src])=>readFileSync('dist-preview'+src,'utf8')).join('');
+assert(rentalScripts.includes('r-preferences-save'),'Rental measurement controls must survive production bundling');

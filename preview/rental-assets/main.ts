@@ -1,7 +1,8 @@
-import './measurement';
+import { initRentalMeasurement } from './measurement';
 import { trackTraffic } from '../../src/lib/traffic';
 import { trackSavedLead } from '../../src/lib/meta-pixel';
 import { submitRental } from '../../src/lib/rental-inquiry';
+initRentalMeasurement();
 const form = document.querySelector<HTMLFormElement>('#rental-form');
 if (form) {
  const button=form.querySelector<HTMLButtonElement>('button[type=submit]')!,back=form.querySelector<HTMLButtonElement>('#r-back')!,status=form.querySelector<HTMLElement>('#form-status')!,heading=form.querySelector<HTMLElement>('#step-heading')!;
