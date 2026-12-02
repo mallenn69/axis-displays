@@ -1,4 +1,11 @@
 export const rentalFlow = {
+ heroImage: '/media/axis-rentals-stage.jpg',
+ bookingFaqs: [
+  ['What affects the rental price?', 'Wall size, rental dates, venue location, access and operator needs all shape the quote. Include rehearsal days and setup/removal windows so the quote covers the full event.'],
+  ['What does my venue need to provide?', 'Share the available wall space, ceiling height, power information and loading access. We’ll review the setup with you before confirming a configuration; you don’t need to know the technical requirements to start.'],
+  ['Can you show my slides, videos or live cameras?', 'Tell us what you want to show and which laptop, presentation software or production team you’ll use. We’ll confirm playback, audio and any camera or switching equipment needed before booking.'],
+  ['Does choosing my dates reserve the wall?', 'Choosing dates starts an inquiry. We’ll confirm equipment and crew availability, the setup and the quote before a booking is finalized.'],
+ ],
  heading: 'Your wall. Your dates.',
  benefits: [
   ['24/7 support', 'Get help whenever you need it, including during your event.'],
