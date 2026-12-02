@@ -7,7 +7,7 @@ The existing GitHub Pages workflow publishes the rental section with the sales w
 ## Content and build
 
 - `src/config/rentals/content.mjs` owns event, city and guide copy; `flow.mjs` owns the shared quote-flow copy.
-- The blue rental layout puts a three-step quote flow first: date range/location, approximate dimensions/operator/setting, then contact details. FAQs remain visible below; longer planning copy and location links expand on demand.
+- The blue rental layout puts a three-step quote flow first: date range/location, approximate dimensions/operator/setting, then contact details. Three support cards and FAQs follow the form; full planning copy remains visible further down, with location links in expandable footer groups.
 - `scripts/generate-rentals.mjs` generates 33 static HTML pages before `build:preview`, plus the public sitemap.
 - `preview/rental-assets/` contains the shared responsive style and form behavior.
 - Generated `preview/rentals/` is ignored; `npm run build:preview` regenerates it before Vite reads its inputs.

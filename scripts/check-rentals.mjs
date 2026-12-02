@@ -14,7 +14,8 @@ for(const path of paths){
  assert(html.includes('id="rental-form"')&&html.includes('name="date"'),path+' inquiry form');
  assert(html.includes('name="end_date"')&&html.includes('name="operator"')&&html.includes('name="size_mode"'),path+' rental details');
  assert((html.match(/data-step="/g)||[]).length===3,path+' three-step flow');
- assert(!html.includes('r-cards'),path+' compact layout');
+ assert(html.includes('r-benefits')&&html.includes('24/7 support'),path+' support cards');
+ assert(html.includes('Rental planning information'),path+' visible planning copy');
  assert(!/\bundefined\b|TODO|Lorem ipsum/.test(html),path+' unfinished text');
  for(const [,url] of html.matchAll(/(?:href|src)="(\/[^"]*)"/g)){
   const clean=url.split('#')[0].split('?')[0];if(!clean)continue;
