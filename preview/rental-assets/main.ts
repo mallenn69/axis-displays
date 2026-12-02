@@ -1,3 +1,6 @@
+import './measurement';
+import { trackTraffic } from '../../src/lib/traffic';
+import { trackSavedLead } from '../../src/lib/meta-pixel';
 import { submitRental } from '../../src/lib/rental-inquiry';
 const form = document.querySelector<HTMLFormElement>('#rental-form');
 if (form) {
@@ -28,7 +31,7 @@ if (form) {
   const invalid=controls.find(control=>!control.disabled&&!control.checkValidity());if(invalid){invalid.reportValidity();return;}
   if(step<2){show(step+1);return;}
   busy=true;button.disabled=true;back.disabled=true;button.textContent='Sending…';status.textContent='';status.dataset.error='false';
-  try{await submitRental({endpoint,data:new FormData(form),id,page:form.dataset.page||'overview',search:window.location.search,referrer:document.referrer});saved=true;panels.forEach(panel=>panel.hidden=true);heading.textContent='You’re on our list.';heading.focus();status.textContent='Your request is in. We’ll follow up with availability and a quote.';button.textContent='Request received';back.hidden=true;}
+  try{await submitRental({endpoint,data:new FormData(form),id,page:form.dataset.page||'overview',search:window.location.search,referrer:document.referrer});saved=true;void trackTraffic('quote_submitted',id);trackSavedLead(id);panels.forEach(panel=>panel.hidden=true);heading.textContent='You’re on our list.';heading.focus();status.textContent='Your request is in. We’ll follow up with availability and a quote.';button.textContent='Request received';back.hidden=true;}
   catch{status.dataset.error='true';status.textContent='Your request could not be confirmed. Your answers are still here—please try again.';button.textContent='Try again';}
   finally{busy=false;button.disabled=saved;back.disabled=false;}
  });

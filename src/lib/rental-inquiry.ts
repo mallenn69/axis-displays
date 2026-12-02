@@ -14,7 +14,7 @@ export function rentalPayload({data,id,page,search='',referrer=''}:{data:FormDat
  let referringHost='';try {referringHost=referrer?new URL(referrer).hostname:'';}catch{/* Invalid referrers are omitted. */}
  const payload=new FormData();
  for(const key of ['name','email','phone','website'])payload.set(key,text(key));
- payload.set('submission_id',id);payload.set('church_name',`[Rental] ${text('organization')||text('venue')||text('name')}`.slice(0,150));payload.set('state','Arizona');
+ payload.set('inquiry_type','rental');payload.set('submission_id',id);payload.set('church_name',`[Rental] ${text('organization')||text('venue')||text('name')}`.slice(0,150));payload.set('state','Arizona');
  payload.set('description',[
  'LED WALL RENTAL INQUIRY',`Page: /rentals/${page==='overview'?'':page+'/'}`,`Event: ${text('event')||'Not specified'}`,`City: ${text('city')}`,`Dates: ${text('date')} to ${text('end_date')}`,`Venue: ${text('venue')||'Not confirmed'}`,`Approximate size: ${text('size_mode')==='custom'?text('width')+' x '+text('height')+' ft':'Help me choose'}`,`Operator: ${text('operator')}`,`Setting: ${text('setting')}`,...attribution,...(referringHost?[`Referrer: ${referringHost}`]:[]),`Notes: ${text('details')||'None'}`,
  ].join('\n').slice(0,3000));return payload;

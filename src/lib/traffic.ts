@@ -6,7 +6,7 @@ export function trafficSource(referrer:string,search:string){const utm=new URLSe
 export async function trackTraffic(event:'page_view'|'quote_submitted',id=crypto.randomUUID()){
  try{
  if(!trafficAllowed()||!['axisledwalls.com','www.axisledwalls.com'].includes(location.hostname))return;
- const path=location.pathname==='/'?'/':location.pathname.replace(/\/$/,'')+'/';if(!['/','/build/','/start/'].includes(path))return;
+ const path=location.pathname==='/'?'/':location.pathname.replace(/\/$/,'')+'/';if(!['/','/build/','/start/'].includes(path)&&!/^\/rentals\/(?:[a-z0-9-]{1,80}\/)?$/.test(path))return;
  const base=import.meta.env['VITE_SUPABASE_URL'],key=import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY'];if(!base||!key)return;
  let visit=sessionStorage.getItem('axis-traffic-visit');if(!visit){visit=crypto.randomUUID();sessionStorage.setItem('axis-traffic-visit',visit);sessionStorage.setItem('axis-traffic-source',trafficSource(document.referrer,location.search));}
  const body={event_id:id,visit_id:visit,page_path:path,event_name:event,traffic_source:sessionStorage.getItem('axis-traffic-source')||'Direct',device_type:matchMedia('(max-width: 767px)').matches?'Mobile':'Desktop'};

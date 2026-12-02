@@ -16,12 +16,16 @@ The existing GitHub Pages workflow publishes the rental section with the sales w
 
 ## Lead intake
 
-Forms use the existing `VITE_LEADS_ENDPOINT` and server validation. The current intake expects a `church_name` field, so rental inquiries are labeled `[Rental] <organization/event>` and their description starts `LED WALL RENTAL INQUIRY`. Date range, dimensions or sizing help, operator support, city, type, setting, page and optional UTM attribution are preserved in the description. The existing backend source field is hard-coded to `facebook`; this change does not alter that backend or treat it as reliable rental attribution. Filter by the rental prefix and use the captured description instead.
+Forms use the existing `VITE_LEADS_ENDPOINT` and server validation. The current intake expects a `church_name` field, so rental inquiries are labeled `[Rental] <organization/event>` and their description starts `LED WALL RENTAL INQUIRY`. Date range, dimensions or sizing help, operator support, city, type, setting, page and optional UTM attribution are preserved in the description. Rental submissions send `inquiry_type=rental`, and the intake saves source `rental`. Marketing-source attribution remains in the description. The existing Zapier delivery uses the same saved lead.
 
-No test lead was added to production. Success/error behavior and the existing field contract are covered by `src/test/rental-inquiry.test.ts`; actual inbox delivery should be checked on the first genuine rental inquiry.
+Production test leads require explicit approval because Zapier automations may run. Success/error behavior and the existing field contract are covered by `src/test/rental-inquiry.test.ts`; actual inbox delivery should be checked on the first genuine rental inquiry.
 
 ## Search
 
 Rental pages contain indexable HTML, unique titles/descriptions, canonical URLs, social metadata, Organization/Service/Breadcrumb structured data and visible FAQs. Public sitemap: https://axisledwalls.com/sitemap.xml . Homepage noindex has been removed and homepage navigation links to rentals. Other pre-existing campaign/admin route indexing settings remain unchanged.
 
 Search Console verification, sitemap submission and ranking/indexing monitoring require access to the relevant Search Console property; this release does not claim those steps are complete. Google Business Profile, local citations, backlinks, customer reviews and paid campaigns are separate from this on-site implementation.
+
+## Rental measurement
+
+Rental pages share the opt-in website analytics system and send page_view plus confirmed quote_submitted events to the staff-only traffic report. The database route validation includes rental paths. Separate ad measurement consent enables the existing Meta pixel with PageView and a deduplicated Lead only after a successful submission. Form answers are not sent to either measurement system. Global Privacy Control and saved opt-outs are honored. Historic untracked visits cannot be reconstructed.

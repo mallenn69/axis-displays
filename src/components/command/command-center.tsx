@@ -495,7 +495,7 @@ function Dashboard({ demo, exit }: { demo: boolean; exit: () => void | Promise<v
                 ))}
               </div>
               <div className="cc-table-head">
-                <span>CHURCH / CONTACT</span>
+                <span>EVENT / ORGANIZATION / CONTACT</span>
                 <span>LOCATION</span>
                 <span>STATUS</span>
                 <span>RECEIVED</span>
@@ -569,7 +569,7 @@ function Dashboard({ demo, exit }: { demo: boolean; exit: () => void | Promise<v
               )}
               <div className="cc-list-footer">
                 Latest {leads.length} inquiries · up to 500 shown{" "}
-                <span>Source: church landing page</span>
+                <span>Sources: website sales & rental inquiries</span>
               </div>
             </section>
           </>
@@ -653,7 +653,7 @@ function Dashboard({ demo, exit }: { demo: boolean; exit: () => void | Promise<v
             <div className="cc-payload">
               <h3>What gets sent</h3>
               <p>
-                Name, phone, email, state, church, description, lead ID and source. Photos remain
+                Name, phone, email, state, organization/event, description, lead ID and source. Photos remain
                 private in this workspace.
               </p>
               <p>

@@ -26,7 +26,7 @@ export const commandCopy = {
   subtitle: "Every conversation starts here.",
   empty: "Your next project starts with an inquiry.",
   emptyDetail:
-    "Leads from your church landing page will appear here with their contact details and sanctuary photo.",
+    "Church and rental inquiries appear here with contact details. Rental requests are labeled [Rental] and include dates, size and operator needs.",
 };
 export const demoLeads: ChurchLead[] = [
   [

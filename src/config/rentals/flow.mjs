@@ -1,4 +1,10 @@
 export const rentalFlow = {
+ preferences: {
+  title: 'Privacy preferences',
+  detail: 'Optional measurement helps us understand visits and ads. Your rental request works either way.',
+  analytics: 'Website analytics — pages, referral source and device; no form answers.',
+  ads: 'Ad measurement — share page views and successful inquiry events with Meta; no form answers.',
+ },
  heroImage: '/media/axis-rentals-stage.jpg',
  bookingFaqs: [
   ['When is payment due?', 'A 50% deposit is required to book. The remaining 50% is due on the event day, before we begin setting up the wall.'],

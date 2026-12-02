@@ -41,7 +41,7 @@ Deno.serve(async req=>{
   const hashed=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ip+Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')));const key=Array.from(new Uint8Array(hashed)).map(x=>x.toString(16).padStart(2,'0')).join('');
   const {data:rate,error:rateError}=await db.rpc('axis_check_intake',{key_hash:key});if(rateError)throw rateError;if(!rate)return json({error:'Too many attempts. Please try again later.'},429);
   const submission_id=text(data,'submission_id',36,36);if(!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(submission_id))return json({error:'Invalid request ID.'},400);
-  const lead={submission_id,name:text(data,'name',1,100),phone:text(data,'phone',7,40),email:text(data,'email',3,254),church_name:text(data,'church_name',1,150),state:text(data,'state',2,100),description:text(data,'description',1,3000),source:'facebook'};
+  const lead={submission_id,name:text(data,'name',1,100),phone:text(data,'phone',7,40),email:text(data,'email',3,254),church_name:text(data,'church_name',1,150),state:text(data,'state',2,100),description:text(data,'description',1,3000),source:data.get('inquiry_type')==='rental'?'rental':'facebook'};
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.email)||lead.phone.replace(/\D/g,'').length<7)return json({error:'Check your email and phone number.'},400);
   const {data:existing,error:existingError}=await db.from('church_leads').select('id').eq('submission_id',submission_id).maybeSingle();if(existingError)throw existingError;if(existing)return json({success:true});
   const photo=data.get('photo');let photo_path:string|null=null;
