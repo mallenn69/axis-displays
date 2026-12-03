@@ -27,6 +27,7 @@ export default defineConfig({
             .map(entry => [`rental-${entry.name}`, resolve(`./preview/rentals/${entry.name}/index.html`)]),
         ]),
         main: resolve("./preview/index.html"),
+        privacy: resolve("./preview/privacy/index.html"),
         build: resolve("./preview/build/index.html"),
         start: resolve("./preview/start/index.html"),
         compare: resolve("./preview/compare/index.html"),

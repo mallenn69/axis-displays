@@ -198,7 +198,7 @@ export function LeadPage({ educational = false }: { educational?: boolean }) {
                 {busy ? "Sending…" : leadCopy.button}
                 <span aria-hidden="true">↗</span>
               </button>
-              <p className="lead-privacy">{leadCopy.privacy}</p>
+              <p className="lead-privacy">{leadCopy.privacy} <a href="/privacy/">Privacy policy</a></p>
             </form>
           )}
         </section>

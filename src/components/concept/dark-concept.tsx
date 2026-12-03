@@ -146,6 +146,7 @@ export function DarkConcept() {
                   {enabled !== true && (
                     <div className="dc-static-cabinet" aria-label="Static LED panel illustration">
                       <span>AXIS DISPLAYS</span>
+            <a href="/privacy/">Privacy policy</a>
                     </div>
                   )}
                   {view === 2 && enabled === true && <div className="dc-panel-callouts">
@@ -171,6 +172,7 @@ export function DarkConcept() {
           <LandingExpansion />
           <footer className="dc-footer">
             <span>AXIS DISPLAYS</span>
+            <a href="/privacy/">Privacy policy</a>
             <a href={import.meta.env['VITE_DESIGN_PREVIEW'] === "true" ? "#quote" : "/build"}>
               {import.meta.env['VITE_DESIGN_PREVIEW'] === "true" ? "Get in touch" : "Wall configurator"} <ArrowUpRight size={15} />
             </a>

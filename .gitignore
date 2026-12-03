@@ -38,3 +38,5 @@ dist-preview/
 
 # Rental HTML is generated from src/config/rentals/content.mjs before builds.
 preview/rentals/
+
+preview/privacy/
