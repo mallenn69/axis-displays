@@ -14,6 +14,11 @@ for(const path of paths){
  assert(html.includes('id="rental-form"')&&html.includes('name="date"'),path+' inquiry form');
  assert(html.includes('name="end_date"')&&html.includes('name="operator"')&&html.includes('name="size_mode"'),path+' rental details');
  assert((html.match(/data-step="/g)||[]).length===3,path+' three-step flow');
+ assert.equal((html.match(/data-package="/g)||[]).length,3,path+' three package links');
+ assert(html.includes('$2,400')&&html.includes('$4,000')&&html.includes('$5,000')&&html.includes('/ day'),path+' daily prices');
+ assert(!html.includes('$1,500'),path+' no stale starting price');
+ assert(html.indexOf('id="packages-heading"')<html.indexOf('id="rental-form"'),path+' packages above form');
+ assert(html.includes('name="width" type="number" min="1" max="200" step="0.1"'),path+' decimal package sizes allowed');
  assert(html.includes('r-benefits')&&html.includes('24/7 support'),path+' support cards');
  assert(html.includes('Rental planning information'),path+' visible planning copy');
  assert(!/\bundefined\b|TODO|Lorem ipsum/.test(html),path+' unfinished text');
@@ -30,3 +35,5 @@ console.log(`Verified ${paths.length} static rental pages: unique metadata, cano
 const rentalHtml=readFileSync('dist-preview/rentals/index.html','utf8');
 const rentalScripts=[...rentalHtml.matchAll(/<script[^>]+src="([^"]+)"/g)].map(([,src])=>readFileSync('dist-preview'+src,'utf8')).join('');
 assert(rentalScripts.includes('r-preferences-save'),'Rental measurement controls must survive production bundling');
+
+assert(rentalScripts.includes('https://yqckljruarvljtagcnas.supabase.co/functions/v1/axis-leads'),'Rental intake endpoint must be present in the published bundle');
