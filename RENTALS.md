@@ -28,6 +28,6 @@ Search Console verification, sitemap submission and ranking/indexing monitoring 
 
 ## Rental measurement
 
-Rental pages share the opt-in website analytics system and send page_view plus confirmed quote_submitted events to the staff-only traffic report. The database route validation includes rental paths. Separate ad measurement consent enables the existing Meta pixel with PageView and a deduplicated Lead only after a successful submission. Form answers are not sent to either measurement system. Global Privacy Control and saved opt-outs are honored. Historic untracked visits cannot be reconstructed.
+Optional website analytics and Meta Pixel are disabled site-wide as of December 4, 2026. No privacy popup or preferences controls are rendered. Quote intake, inquiry source/UTM context, CRM delivery and the privacy-policy link remain active.
 
 Package/form integration tests cover every generated rental page, all three decimal sizes, retry with the same submission ID, and duplicate suppression. Live database verification on December 3, 2026 found an existing rental inquiry and enabled/configured CRM delivery; no synthetic production inquiry was sent.

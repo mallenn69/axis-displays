@@ -1,4 +1,6 @@
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
+// Retain coverage of the dormant measurement implementation.
+vi.mock('../config/measurement',()=>({OPTIONAL_MEASUREMENT_ENABLED:true}));
 beforeEach(() => { vi.resetModules(); localStorage.clear(); delete window.fbq; delete window._fbq; document.head.innerHTML=''; vi.stubGlobal('location', {hostname:'axisledwalls.com',pathname:'/start/'}); });
 afterEach(() => vi.unstubAllGlobals());
 it('does not load on admin pages', async () => {

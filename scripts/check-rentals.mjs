@@ -34,6 +34,6 @@ console.log(`Verified ${paths.length} static rental pages: unique metadata, cano
 
 const rentalHtml=readFileSync('dist-preview/rentals/index.html','utf8');
 const rentalScripts=[...rentalHtml.matchAll(/<script[^>]+src="([^"]+)"/g)].map(([,src])=>readFileSync('dist-preview'+src,'utf8')).join('');
-assert(rentalScripts.includes('r-preferences-save'),'Rental measurement controls must survive production bundling');
+assert(!rentalHtml.includes('r-preferences-panel')&&!rentalHtml.includes('r-preferences-open'),'Rental pages must not contain privacy prompts');
 
 assert(rentalScripts.includes('https://yqckljruarvljtagcnas.supabase.co/functions/v1/axis-leads'),'Rental intake endpoint must be present in the published bundle');
