@@ -80,6 +80,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:image", content: "https://axisledwalls.com/media/axis-logo-share.png" },
+      { property: "og:image:alt", content: "Axis Displays logo" },
+      { name: "twitter:image", content: "https://axisledwalls.com/media/axis-logo-share.png" },
+      { name: "twitter:image:alt", content: "Axis Displays logo" },
     ],
     links: [
       {
