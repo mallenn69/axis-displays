@@ -1,3 +1,4 @@
+import { OPTIONAL_MEASUREMENT_ENABLED } from '../config/measurement';
 // Public dataset identifier; never send form fields to Meta.
 export const META_PIXEL_ID = '1135493235533163';
 const consentKey = 'axis-ad-measurement';
@@ -8,6 +9,7 @@ let initialized = false;
 let pageViewed = false;
 const sent = new Set<string>();
 export function measurementAllowed() {
+ if (!OPTIONAL_MEASUREMENT_ENABLED) return false;
  if (typeof window === 'undefined' || (navigator as Navigator & {globalPrivacyControl?: boolean}).globalPrivacyControl) return false;
  if (sessionChoice !== undefined) return sessionChoice;
  try { const choice = localStorage.getItem(consentKey); return choice === null || choice === 'allowed'; } catch { return false; }

@@ -1,13 +1,17 @@
 import {beforeEach,afterEach,expect,it,vi} from 'vitest';
-beforeEach(()=>{vi.resetModules();localStorage.clear();sessionStorage.clear();delete window.fbq;delete window._fbq;document.head.innerHTML='';document.body.innerHTML=`<button id="r-preferences-open"></button><div id="r-preferences-panel" hidden><input type="checkbox" id="r-analytics"><input type="checkbox" id="r-ads"><button id="r-preferences-save"></button><button id="r-preferences-decline"></button></div>`;vi.stubGlobal('location',{hostname:'axisledwalls.com',pathname:'/rentals/scottsdale/',search:'?utm_source=facebook'});vi.stubGlobal('fetch',vi.fn().mockResolvedValue({ok:true}));vi.stubEnv('VITE_SUPABASE_URL','https://example.supabase.co');vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY','public-key');});
-afterEach(()=>{vi.unstubAllGlobals();vi.unstubAllEnvs();});
-it('does not measure without consent and allows analytics independently of ads',async()=>{
- (await import('../../preview/rental-assets/measurement')).initRentalMeasurement();expect(fetch).not.toHaveBeenCalled();expect(window.fbq).toBeUndefined();
- (document.querySelector('#r-analytics') as HTMLInputElement).checked=true;(document.querySelector('#r-preferences-save') as HTMLButtonElement).click();
- expect(fetch).toHaveBeenCalledTimes(1);expect(window.fbq).toBeUndefined();
- const request=JSON.parse(vi.mocked(fetch).mock.calls[0][1]!.body as string);expect(request).toMatchObject({page_path:'/rentals/scottsdale/',event_name:'page_view',traffic_source:'Facebook'});expect(request).not.toHaveProperty('email');
- (document.querySelector('#r-preferences-save') as HTMLButtonElement).click();expect(fetch).toHaveBeenCalledTimes(1);
+import {render,cleanup} from '@testing-library/react';
+import {createElement} from 'react';
+import {TrafficChoice} from '../components/leads/traffic-choice';
+beforeEach(()=>{vi.resetModules();localStorage.clear();sessionStorage.clear();delete window.fbq;delete window._fbq;document.head.innerHTML='';document.body.innerHTML='';vi.stubGlobal('fetch',vi.fn());});
+afterEach(()=>{cleanup();vi.unstubAllGlobals();});
+it.each(['/', '/start/', '/compare/', '/build/', '/churches/', '/churches/quiz/', '/rentals/', '/rentals/scottsdale/'])('leaves tracking off on %s even with old opt-ins',async pathname=>{
+ vi.stubGlobal('location',{hostname:'axisledwalls.com',pathname,search:''});
+ localStorage.setItem('axis-traffic-consent-v1','yes');localStorage.setItem('axis-ad-measurement','allowed');
+ const traffic=await import('../lib/traffic');const meta=await import('../lib/meta-pixel');
+ (await import('../../preview/rental-assets/measurement')).initRentalMeasurement();
+ meta.startPixel();meta.trackSavedLead('test');await traffic.trackTraffic('page_view');await traffic.trackTraffic('quote_submitted');
+ expect(fetch).not.toHaveBeenCalled();expect(window.fbq).toBeUndefined();expect(document.querySelector('script')).toBeNull();
 });
-it('preserves opt-outs across page loads',async()=>{localStorage.setItem('axis-traffic-consent-v1','no');localStorage.setItem('axis-ad-measurement','declined');(await import('../../preview/rental-assets/measurement')).initRentalMeasurement();expect(fetch).not.toHaveBeenCalled();expect(window.fbq).toBeUndefined();});
-it('tracks a consenting rental visit and only deduplicated confirmed lead calls',async()=>{localStorage.setItem('axis-traffic-consent-v1','yes');localStorage.setItem('axis-ad-measurement','allowed');(await import('../../preview/rental-assets/measurement')).initRentalMeasurement();expect(fetch).toHaveBeenCalledTimes(1);const m=await import('../lib/meta-pixel');m.trackSavedLead('saved-id');m.trackSavedLead('saved-id');expect(window.fbq!.queue.filter(e=>e[2]==='PageView')).toHaveLength(1);expect(window.fbq!.queue.filter(e=>e[2]==='Lead')).toHaveLength(1);});
-it('respects Global Privacy Control',async()=>{vi.stubGlobal('navigator',{globalPrivacyControl:true});localStorage.setItem('axis-traffic-consent-v1','yes');localStorage.setItem('axis-ad-measurement','allowed');(await import('../../preview/rental-assets/measurement')).initRentalMeasurement();expect(fetch).not.toHaveBeenCalled();expect(window.fbq).toBeUndefined();});
+it('renders no popup or preferences control for new visitors',()=>{
+ const {container}=render(createElement(TrafficChoice,{}));expect(container).toBeEmptyDOMElement();
+});

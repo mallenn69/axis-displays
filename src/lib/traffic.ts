@@ -1,5 +1,6 @@
+import { OPTIONAL_MEASUREMENT_ENABLED } from '../config/measurement';
 const consentKey='axis-traffic-consent-v1';
-export function trafficAllowed(){try{return localStorage.getItem(consentKey)==='yes' && !(navigator as Navigator & {globalPrivacyControl?:boolean}).globalPrivacyControl;}catch{return false;}}
+export function trafficAllowed(){if(!OPTIONAL_MEASUREMENT_ENABLED)return false;try{return localStorage.getItem(consentKey)==='yes' && !(navigator as Navigator & {globalPrivacyControl?:boolean}).globalPrivacyControl;}catch{return false;}}
 export function trafficChoice(){try{return localStorage.getItem(consentKey);}catch{return null;}}
 export function setTrafficChoice(allow:boolean){try{localStorage.setItem(consentKey,allow?'yes':'no');if(!allow){sessionStorage.removeItem('axis-traffic-visit');sessionStorage.removeItem('axis-traffic-source');}}catch{} }
 export function trafficSource(referrer:string,search:string){const utm=new URLSearchParams(search).get('utm_source')?.toLowerCase()||'';let host='';try{host=new URL(referrer).hostname;}catch{}const value=utm||host;if(/facebook|(^|\.)fb\.com$|^fb$/.test(value))return 'Facebook';if(/instagram|^ig$/.test(value))return 'Instagram';if(/google/.test(value))return 'Google';if(!value||host==='axisledwalls.com'||host==='www.axisledwalls.com')return 'Direct';return 'Other';}
