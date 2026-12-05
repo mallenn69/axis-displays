@@ -6,6 +6,17 @@ function allowed(){
  if(!['axisledwalls.com','www.axisledwalls.com'].includes(location.hostname)||!/^\/book\/?$/.test(location.pathname))return false;
  try{const choice=localStorage.getItem('axis-ad-measurement');return choice===null||choice==='allowed'}catch{return false}
 }
+export function bookingMeasurement(){
+ try{
+  if(!allowed())return {};
+  const result={meta_measurement:'allowed',form_page:'book'};
+  for(const name of ['fbp','fbc']){
+   const raw=document.cookie.split('; ').find(part=>part.startsWith('_'+name+'='))?.split('=').slice(1).join('=');
+   if(raw&&/^fb\.\d+\.\d+\.[A-Za-z0-9_-]+$/.test(raw)&&raw.length<=512)result['meta_'+name]=raw;
+  }
+  return result;
+ }catch{return {}}
+}
 export function startPixel(){
  try{
   if(!allowed()||initialized)return;

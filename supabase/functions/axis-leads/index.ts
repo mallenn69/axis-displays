@@ -1,3 +1,4 @@
+import { buildScheduleEvent, sendMetaEvent } from './meta.mjs';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 const db=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false,autoRefreshToken:false}});
 const allowed=new Set(['https://axisledwalls.com','https://www.axisledwalls.com']);
@@ -55,6 +56,9 @@ Deno.serve(async req=>{
   }
   const {data:saved,error}=await db.from('church_leads').insert({...lead,photo_path}).select('id').single();
   if(error){if(photo_path)await db.storage.from('sanctuary-photos').remove([photo_path]);if(error.code==='23505')return json({success:true});throw error;}
+  // Measurement runs after persistence, independently of CRM and the response.
+  const metaEvent=buildScheduleEvent(data,req,submission_id);
+  if(metaEvent)EdgeRuntime.waitUntil(sendMetaEvent(metaEvent,Deno.env.get('META_CONVERSIONS_ACCESS_TOKEN')).then(result=>{console.info('axis_meta_delivery',JSON.stringify({event_id:metaEvent.event_id,...result}));}).catch(()=>{console.warn('axis_meta_delivery_failed');}));
   // A failed webhook never prevents a saved lead from appearing in the inbox.
   const {data:cfg}=await db.from('axis_crm_settings').select('enabled').eq('id',true).single();
   if(cfg?.enabled){await db.from('axis_crm_deliveries').upsert({lead_id:saved.id},{onConflict:'lead_id',ignoreDuplicates:true});try{await deliver(saved.id);}catch{/* retry is available in admin */}}

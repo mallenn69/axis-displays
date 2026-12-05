@@ -1,4 +1,4 @@
-import {trackBookingEvent} from './meta-pixel.mjs';
+import {trackBookingEvent,bookingMeasurement} from './meta-pixel.mjs';
 const icon=(name)=>{const paths={calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>',contact:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="12" cy="9" r="3"/><path d="M7 18v-1a5 5 0 0 1 10 0v1"/>',check:'<path d="m5 12 4 4L19 6"/>',star:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/>'};return `<svg class="web-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths[name]||paths.check}</svg>`};
 import {CHECKOUT_MODE,BUSINESS,REQUEST_ENDPOINT} from './config.mjs';
 import {openCalendar} from './calendar.mjs';
@@ -11,6 +11,7 @@ async function saveRequest(){
  const payload=new FormData();const outside=s.city==='Outside the Valley';
  const details=[ 'RENTAL DATE REQUEST — /book/',`Date: ${s.date}`,`Days: ${s.days}`,`Event type: ${s.event}`,`Guests: ${s.guests==='small'?'Under 150':s.guests==='large'?'350+':'150–350'}`,`City: ${s.city}`,`Setting: ${s.setting}`,`Power: ${s.power||'Not applicable'}`,`Package: ${packages[s.selected].name} (${packages[s.selected].size})`,`Estimated total: ${outside?'Custom delivery quote required':money(quote().total)}`,`On-site tech: ${s.tech?'Yes':'No'}`,`Venue: ${s.venue||'Not provided'}`,`Notes: ${s.notes||'None'}`,`SMS quote consent: Yes, ${new Date().toISOString()}`,`Consent text: By tapping, you agree to receive texts about your quote. Msg & data rates may apply. Reply STOP to opt out.`].join('\n');
  for(const [key,value] of Object.entries({submission_id:s.submissionId,name:s.name,phone:phoneSMS(s.phone),email:s.email,church_name:('[Rental request] '+(s.venue||s.event)).slice(0,150),state:s.city==='Outside the Valley'?'Outside the Valley':'Arizona',description:details,inquiry_type:'rental',website:s.website||''}))payload.set(key,value);
+ for(const [key,value] of Object.entries(bookingMeasurement()))payload.set(key,value);
  const result=await fetch(REQUEST_ENDPOINT,{method:'POST',body:payload,signal:AbortSignal.timeout(25000)});let data;
  try{data=await result.json()}catch{throw new Error('Unable to confirm receipt. Please text 623-377-3272 or try again.')}
  if(!result.ok||!data.success)throw new Error(data.error||'Unable to save your request. Please try again.');return data;
