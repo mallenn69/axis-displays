@@ -1,3 +1,5 @@
+import {BookingFunnelDashboard} from './booking-funnel-dashboard';
+import {funnelCopy} from '@/config/booking-funnel';
 import { QuoteWorkspace } from "../quotes/quote-workspace";
 import { quoteCopy } from "@/config/quote-workspace";
 import { TrafficDashboard } from "./traffic-dashboard";
@@ -130,7 +132,7 @@ export function CommandCenter() {
 function Dashboard({ demo, exit }: { demo: boolean; exit: () => void | Promise<void> }) {
   const [workspaceReady, setWorkspaceReady] = useState(demo);
   const [leads, setLeads] = useState<ChurchLead[]>(demo ? structuredClone(demoLeads) : []),
-    [tab, setTab] = useState<"leads" | "integrations" | "quotes">("leads"),
+    [tab, setTab] = useState<"leads" | "integrations" | "quotes" | "booking-funnel">(window.location.hash === "#booking-funnel" ? "booking-funnel" : "leads"),
     [selected, setSelected] = useState<string | null>(null),
     [search, setSearch] = useState(""),
     [filter, setFilter] = useState("all"),
@@ -148,6 +150,7 @@ function Dashboard({ demo, exit }: { demo: boolean; exit: () => void | Promise<v
     [auto, setAuto] = useState(false),
     [photo, setPhoto] = useState<string | null>(null),
     [notes, setNotes] = useState("");
+  useEffect(() => {const changed=()=>{if(window.location.hash==='#booking-funnel'){setTab('booking-funnel');setSelected(null)}else if(window.location.hash==='#quotes')setTab('quotes');else if(window.location.hash==='#integrations')setTab('integrations');else setTab('leads')};window.addEventListener('hashchange',changed);return()=>window.removeEventListener('hashchange',changed)},[]);
   const current = leads.find((l) => l.id === selected);
   useEffect(() => {
     if (!selected) return;
@@ -317,7 +320,7 @@ function Dashboard({ demo, exit }: { demo: boolean; exit: () => void | Promise<v
           <button
             className={tab === "leads" ? "active" : ""}
             onClick={() => {
-              setTab("leads");
+              setTab("leads"); window.location.hash="leads";
               setNotice("");
             }}
           >
@@ -326,17 +329,18 @@ function Dashboard({ demo, exit }: { demo: boolean; exit: () => void | Promise<v
           <button
             className={tab === "quotes" ? "active" : ""}
             onClick={() => {
-              setTab("quotes");
+              setTab("quotes"); window.location.hash="quotes";
               setSelected(null);
               setNotice("");
             }}
           >
             <Download size={18} /> Quotes
           </button>
+          <button className={tab === "booking-funnel" ? "active" : ""} onClick={()=>{setTab('booking-funnel');window.location.hash='booking-funnel';setSelected(null);setNotice('')}}><LayoutDashboard size={18}/>{funnelCopy.nav}</button>
           <button
             className={tab === "integrations" ? "active" : ""}
             onClick={() => {
-              setTab("integrations");
+              setTab("integrations"); window.location.hash="integrations";
               setSelected(null);
               setNotice("");
             }}
@@ -366,7 +370,7 @@ function Dashboard({ demo, exit }: { demo: boolean; exit: () => void | Promise<v
         <header className="cc-top">
           <span>
             AXIS <span>/</span>{" "}
-            {tab === "leads" ? "Lead inbox" : tab === "quotes" ? "Quotes" : "Connections"}
+            {tab === "booking-funnel" ? funnelCopy.nav : tab === "leads" ? "Lead inbox" : tab === "quotes" ? "Quotes" : "Connections"}
           </span>
           <span className="cc-private">
             <Circle size={7} fill="currentColor" />
@@ -382,21 +386,21 @@ function Dashboard({ demo, exit }: { demo: boolean; exit: () => void | Promise<v
         <div className="cc-heading">
           <div>
             <p className="cc-kicker">
-              {tab === "leads"
+              {tab === "booking-funnel" ? "BOOKING PERFORMANCE" : tab === "leads"
                 ? "YOUR PIPELINE"
                 : tab === "quotes"
                   ? "COST TO CUSTOMER"
                   : "CONNECTED WORKFLOW"}
             </p>
             <h1>
-              {tab === "leads"
+              {tab === "booking-funnel" ? funnelCopy.title : tab === "leads"
                 ? commandCopy.title
                 : tab === "quotes"
                   ? quoteCopy.title
                   : "From inquiry to CRM."}
             </h1>
             <p>
-              {tab === "leads"
+              {tab === "booking-funnel" ? funnelCopy.subtitle : tab === "leads"
                 ? commandCopy.subtitle
                 : tab === "quotes"
                   ? quoteCopy.subtitle
@@ -435,6 +439,7 @@ function Dashboard({ demo, exit }: { demo: boolean; exit: () => void | Promise<v
         <div hidden={tab !== "quotes"}>
           {workspaceReady && <QuoteWorkspace demo={demo} role={settings.role} leads={leads} />}
         </div>
+        {tab === "booking-funnel" && workspaceReady && <BookingFunnelDashboard demo={demo}/> }
         {tab === "leads" && !demo && <TrafficDashboard />}
         {tab === "leads" ? (
           <>

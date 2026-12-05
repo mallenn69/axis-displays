@@ -1,3 +1,4 @@
+import {readFunnel,saveFunnelConversion} from './funnel.mjs';
 import { buildMetaEvent, sendMetaEvent } from './meta.mjs';
 import { readAttribution, readBooking, notificationPayload } from './booking.mjs';
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -59,6 +60,7 @@ async function queueBooking(data:FormData,req:Request,booking:any,lead:any,attri
  const event=await buildMetaEvent(data,req,booking,lead,attribution);
  const {error}=await db.from('axis_book_events').upsert({event_id:booking.event_id,submission_id:lead.submission_id,event_name:booking.stage,lead_payload:lead,attribution,booking_details:booking.details,meta_payload:event,meta_status:event?'pending':'skipped',crm_status:booking.stage==='Lead'?'pending':'skipped',email_notification_status:booking.stage==='Lead'?'pending':'skipped'},{onConflict:'event_id',ignoreDuplicates:true});
  if(error)throw error;
+ await saveFunnelConversion(db,data,booking.stage,lead.submission_id);
  EdgeRuntime.waitUntil(dispatchBooking(booking.event_id).catch(()=>console.warn('axis_booking_delivery_failed')));
 }
 Deno.serve(async req=>{
@@ -68,6 +70,18 @@ Deno.serve(async req=>{
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
  const parts=new URL(req.url).pathname.split('/axis-leads')[1]?.split('/').filter(Boolean)??[];
  try {
+ if(parts[0]==='funnel'&&req.method==='POST'){
+  if(!origin||!allowed.has(origin))return json({error:'Origin not allowed.'},403);
+  if(Number(req.headers.get('content-length'))>4096)return json({error:'Event too large.'},413);
+  const reader=req.body?.getReader();if(!reader)return json({error:'Missing event.'},400);let raw='';const decoder=new TextDecoder();let size=0;
+  while(true){const {value,done}=await reader.read();if(done)break;size+=value.length;if(size>4096){await reader.cancel();return json({error:'Event too large.'},413)}raw+=decoder.decode(value,{stream:true});}
+  let event;try{event=readFunnel(JSON.parse(raw+decoder.decode()))}catch{return json({error:'Invalid funnel event.'},400)}
+  const ip=req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()||'unknown';
+  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('funnel:'+ip+Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')));
+  const key=Array.from(new Uint8Array(hash)).map(x=>x.toString(16).padStart(2,'0')).join('');
+  const {data:ok,error}=await db.rpc('axis_record_booking_funnel',{record:event,key_hash:key});if(error)throw error;
+  return json({success:!!ok},ok?200:429);
+ }
  if(!parts.length&&req.method==='POST'){
   if(Number(req.headers.get('content-length'))>MAX+32768)return json({error:'Upload too large.'},413);
   // Bound streamed request before parsing multipart data.
@@ -108,6 +122,12 @@ Deno.serve(async req=>{
  const {data:user,error:authError}=await db.auth.getUser(token);if(authError||!user.user)return json({error:'Sign in required.'},401);
  const {data:member,error:memberError}=await db.from('axis_staff_members').select('role').eq('user_id',user.user.id).maybeSingle();if(memberError||!member||!roles.includes(member.role))return json({error:'Your account has not been granted workspace access.'},403);
  const role=member.role;const edit=role!=='viewer';const owner=['owner','admin'].includes(role);
+ if(parts[0]==='funnel'&&req.method==='GET'){
+  const p=new URL(req.url).searchParams;const days=Number(p.get('days')||30);
+  if(![7,30,90].includes(days))return json({error:'Invalid date range.'},400);
+  const {data,error}=await db.rpc('axis_booking_funnel_summary',{range_days:days,device_filter:p.get('device')||'all',source_filter:p.get('source')||'all'});if(error)throw error;
+  return json(data);
+ }
  if(parts[0]==='admin'&&req.method==='GET'){
   const {data,error}=await db.from('church_leads').select('*,axis_crm_deliveries(status,attempts,delivered_at,last_error)').order('created_at',{ascending:false}).limit(500);if(error)throw error;
   return json({leads:data.map(({axis_crm_deliveries,...lead})=>({...lead,delivery:axis_crm_deliveries})),settings:await settings(role)});
