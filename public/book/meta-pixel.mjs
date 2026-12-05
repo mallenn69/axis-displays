@@ -1,0 +1,32 @@
+import {META_ENABLED,META_PIXEL_ID} from './config.mjs';
+let initialized=false;
+const sent=new Set();
+function allowed(){
+ if(!META_ENABLED||navigator.globalPrivacyControl)return false;
+ if(!['axisledwalls.com','www.axisledwalls.com'].includes(location.hostname)||!/^\/book\/?$/.test(location.pathname))return false;
+ try{const choice=localStorage.getItem('axis-ad-measurement');return choice===null||choice==='allowed'}catch{return false}
+}
+export function startPixel(){
+ try{
+  if(!allowed()||initialized)return;
+  if(!window.fbq){
+   const pixel=function(...args){pixel.callMethod?pixel.callMethod(...args):pixel.queue.push(args)};
+   pixel.queue=[];pixel.push=pixel;pixel.loaded=true;pixel.version='2.0';window.fbq=pixel;window._fbq=pixel;
+   const script=document.createElement('script');script.async=true;script.src='https://connect.facebook.net/en_US/fbevents.js';document.head.appendChild(script);
+  }
+  // Explicit events only; do not auto-capture form/contact fields.
+  window.fbq('set','autoConfig',false,META_PIXEL_ID);
+  window.fbq('init',META_PIXEL_ID);
+  window.fbq('trackSingle',META_PIXEL_ID,'PageView');
+  initialized=true;
+ }catch{/* Measurement must not interrupt the booking flow. */}
+}
+export function trackBookingEvent(event,id){
+ try{
+  if(!allowed()||!['Lead','Schedule'].includes(event))return;
+  startPixel();const key=id+event;
+  if(!initialized||sent.has(key))return;
+  window.fbq('trackSingle',META_PIXEL_ID,event,{content_name:'Axis rental date request'},{eventID:key});sent.add(key);
+ }catch{/* Measurement must not interrupt the booking flow. */}
+}
+startPixel();
