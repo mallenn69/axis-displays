@@ -31,7 +31,7 @@ export function startPixel(){
   // Explicit events only; do not auto-capture form/contact fields.
   window.fbq('set','autoConfig',false,META_PIXEL_ID);
   window.fbq('init',META_PIXEL_ID);
-  window.fbq('trackSingle',META_PIXEL_ID,'PageView');
+  window.fbq('track','PageView');
   initialized=true;
  }catch{/* Measurement must not interrupt the booking flow. */}
 }
@@ -40,7 +40,7 @@ export function trackBookingEvent(event,eventId,customData={content_name:'Axis r
   if(!allowed()||!['Lead','Schedule'].includes(event))return;
   startPixel();const key=eventId;
   if(!initialized||sent.has(key))return;
-  window.fbq('trackSingle',META_PIXEL_ID,event,customData,{eventID:key});sent.add(key);
+  window.fbq('track',event,customData,{eventID:key});sent.add(key);
  }catch{/* Measurement must not interrupt the booking flow. */}
 }
 startPixel();
