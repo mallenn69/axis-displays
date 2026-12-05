@@ -1,4 +1,5 @@
-import { buildScheduleEvent, sendMetaEvent } from './meta.mjs';
+import { buildMetaEvent, sendMetaEvent } from './meta.mjs';
+import { readAttribution, readBooking, notificationPayload } from './booking.mjs';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 const db=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false,autoRefreshToken:false}});
 const allowed=new Set(['https://axisledwalls.com','https://www.axisledwalls.com']);
@@ -14,7 +15,7 @@ async function deliver(id:string){
  const {data:lead,error}=await db.from('church_leads').select('*').eq('id',id).single();
  try {
   if(error||!lead)throw new Error('Lead unavailable');
-  const response=await fetch(hookUrl(cfg.webhook_url),{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),headers:{'Content-Type':'application/json','Idempotency-Key':event.event_id},body:JSON.stringify({event:'lead.created',event_id:event.event_id,lead_id:lead.id,created_at:lead.created_at,name:lead.name,phone:lead.phone,email:lead.email,state:lead.state,church_name:lead.church_name,description:lead.description,source:lead.source,has_photo:!!lead.photo_path})});
+  const response=await fetch(hookUrl(cfg.webhook_url),{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),headers:{'Content-Type':'application/json','Idempotency-Key':event.event_id},body:JSON.stringify({event:'lead.created',event_id:event.event_id,lead_id:lead.id,created_at:lead.created_at,...notificationPayload({name:lead.name,phone:lead.phone,email:lead.email,state:lead.state,church_name:lead.church_name,description:lead.description,source:lead.source,has_photo:!!lead.photo_path},lead.attribution??{},lead.booking_stage,lead.booking_details)})});
   if(!response.ok)throw new Error(`Webhook returned ${response.status}`);
   const {error:saveError}=await db.from('axis_crm_deliveries').update({status:'delivered',delivered_at:new Date().toISOString(),last_error:null}).eq('lead_id',id);if(saveError)throw saveError;
   return {message:'Accepted by Zapier. Check the Zap task history for CRM delivery.',sent:true};
@@ -22,6 +23,43 @@ async function deliver(id:string){
   await db.from('axis_crm_deliveries').update({status:'failed',last_error:'Delivery was not confirmed. Check Zapier, then retry using the same event ID.'}).eq('lead_id',id);
   return {message:'Delivery was not confirmed. The lead is saved. You can retry from the inbox.',sent:false};
  }
+}
+async function notifyRecord(table:'church_leads'|'axis_book_events',id:string){
+ const {data:cfg}=await db.from('axis_crm_settings').select('email_webhook_url').eq('id',true).single();if(!cfg?.email_webhook_url)return;
+ const key=table==='church_leads'?'id':'event_id';
+ const {data:record}=await db.from(table).update({email_notification_status:'sending'}).eq(key,id).in('email_notification_status',['pending','failed']).select('*').maybeSingle();if(!record)return;
+ let status='failed';try{
+  const lead=table==='church_leads'?record:record.lead_payload;
+  const payload=notificationPayload(lead,record.attribution??{},record.booking_stage||record.event_name,record.booking_details);
+  const response=await fetch(hookUrl(cfg.email_webhook_url),{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),headers:{'Content-Type':'application/json','Idempotency-Key':'email-'+id},body:JSON.stringify({event:'lead.notification',event_id:'email-'+id,created_at:record.created_at,...payload})});status=response.ok?'delivered':'failed';
+ }catch{/* Log only status, never webhook URL or lead details. */}
+ await db.from(table).update({email_notification_status:status}).eq(key,id);
+ console.info('axis_email_delivery',JSON.stringify({record_id:id,status}));
+}
+async function dispatchBooking(eventId:string){
+ const notify=notifyRecord('axis_book_events',eventId).catch(()=>console.warn('axis_email_delivery_failed'));
+ EdgeRuntime.waitUntil(notify);
+ const {data:claimed}=await db.from('axis_book_events').update({meta_status:'sending'}).eq('event_id',eventId).in('meta_status',['pending','failed','not_configured']).select('*').maybeSingle();
+ if(claimed){
+  const result=await sendMetaEvent(claimed.meta_payload,Deno.env.get('META_CAPI_TOKEN')||Deno.env.get('META_CONVERSIONS_ACCESS_TOKEN'),Deno.env.get('META_TEST_EVENT_CODE'));
+  const status=['accepted','skipped','not_configured'].includes(result.status)?result.status:'failed';
+  const {error}=await db.from('axis_book_events').update({meta_status:status,meta_result:result}).eq('event_id',eventId);
+  console.info('axis_meta_delivery',JSON.stringify({event_id:eventId,event_name:claimed.event_name,...result,persisted:!error}));
+ }
+ const {data:contact}=await db.from('axis_book_events').update({crm_status:'sending'}).eq('event_id',eventId).eq('event_name','Lead').in('crm_status',['pending','failed']).select('*').maybeSingle();
+ if(contact){
+  const {data:cfg}=await db.from('axis_crm_settings').select('*').eq('id',true).single();let status='skipped';
+  if(cfg?.enabled&&cfg.webhook_url){try{
+   const response=await fetch(hookUrl(cfg.webhook_url),{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),headers:{'Content-Type':'application/json','Idempotency-Key':contact.event_id},body:JSON.stringify({event:'lead.created',event_id:contact.event_id,lead_id:contact.submission_id,created_at:contact.created_at,...notificationPayload(contact.lead_payload,contact.attribution,'Lead',contact.booking_details)})});status=response.ok?'delivered':'failed';
+  }catch{status='failed'}}
+  await db.from('axis_book_events').update({crm_status:status}).eq('event_id',eventId);
+ }
+}
+async function queueBooking(data:FormData,req:Request,booking:any,lead:any,attribution:any){
+ const event=await buildMetaEvent(data,req,booking,lead,attribution);
+ const {error}=await db.from('axis_book_events').upsert({event_id:booking.event_id,submission_id:lead.submission_id,event_name:booking.stage,lead_payload:lead,attribution,booking_details:booking.details,meta_payload:event,meta_status:event?'pending':'skipped',crm_status:booking.stage==='Lead'?'pending':'skipped',email_notification_status:booking.stage==='Lead'?'pending':'skipped'},{onConflict:'event_id',ignoreDuplicates:true});
+ if(error)throw error;
+ EdgeRuntime.waitUntil(dispatchBooking(booking.event_id).catch(()=>console.warn('axis_booking_delivery_failed')));
 }
 Deno.serve(async req=>{
  const origin=req.headers.get('origin');const cors={'Access-Control-Allow-Origin':origin&&allowed.has(origin)?origin:'https://axisledwalls.com','Access-Control-Allow-Headers':'authorization, apikey, content-type','Access-Control-Allow-Methods':'GET, POST, PATCH, PUT, OPTIONS','Vary':'Origin'};
@@ -44,7 +82,10 @@ Deno.serve(async req=>{
   const submission_id=text(data,'submission_id',36,36);if(!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(submission_id))return json({error:'Invalid request ID.'},400);
   const lead={submission_id,name:text(data,'name',1,100),phone:text(data,'phone',7,40),email:text(data,'email',3,254),church_name:text(data,'church_name',1,150),state:text(data,'state',2,100),description:text(data,'description',1,3000),source:data.get('inquiry_type')==='rental'?'rental':'facebook'};
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.email)||lead.phone.replace(/\D/g,'').length<7)return json({error:'Check your email and phone number.'},400);
-  const {data:existing,error:existingError}=await db.from('church_leads').select('id').eq('submission_id',submission_id).maybeSingle();if(existingError)throw existingError;if(existing)return json({success:true});
+  const attribution=readAttribution(data);const booking=readBooking(data,submission_id);
+  if(booking&&(!/^1?\d{10}$/.test(lead.phone.replace(/\D/g,''))))return json({error:'Invalid booking phone.'},400);
+  if(booking?.stage==='Lead'){await queueBooking(data,req,booking,lead,attribution);return json({success:true,event_id:booking.event_id});}
+  const {data:existing,error:existingError}=await db.from('church_leads').select('id').eq('submission_id',submission_id).maybeSingle();if(existingError)throw existingError;if(existing){if(booking)await queueBooking(data,req,booking,lead,attribution);return json({success:true,...(booking?{event_id:booking.event_id,custom_data:booking.custom_data}:{})});}
   const photo=data.get('photo');let photo_path:string|null=null;
   if(photo instanceof File&&photo.size){
    if(photo.size>MAX)return json({error:'Photo must be smaller than 8 MB.'},400);
@@ -54,15 +95,14 @@ Deno.serve(async req=>{
    photo_path=`${crypto.randomUUID()}.${type.split('/')[1]}`;
    const {error}=await db.storage.from('sanctuary-photos').upload(photo_path,b,{contentType:type,upsert:false});if(error)throw error;
   }
-  const {data:saved,error}=await db.from('church_leads').insert({...lead,photo_path}).select('id').single();
-  if(error){if(photo_path)await db.storage.from('sanctuary-photos').remove([photo_path]);if(error.code==='23505')return json({success:true});throw error;}
-  // Measurement runs after persistence, independently of CRM and the response.
-  const metaEvent=buildScheduleEvent(data,req,submission_id);
-  if(metaEvent)EdgeRuntime.waitUntil(sendMetaEvent(metaEvent,Deno.env.get('META_CONVERSIONS_ACCESS_TOKEN')).then(result=>{console.info('axis_meta_delivery',JSON.stringify({event_id:metaEvent.event_id,...result}));}).catch(()=>{console.warn('axis_meta_delivery_failed');}));
+  const {data:saved,error}=await db.from('church_leads').insert({...lead,photo_path,attribution,...(booking?{booking_stage:booking.stage,booking_details:booking.details}:{})}).select('id').single();
+  if(error){if(photo_path)await db.storage.from('sanctuary-photos').remove([photo_path]);if(error.code==='23505'){if(booking)await queueBooking(data,req,booking,lead,attribution);return json({success:true,...(booking?{custom_data:booking.custom_data}:{})});}throw error;}
+  EdgeRuntime.waitUntil(notifyRecord('church_leads',saved.id).catch(()=>console.warn('axis_email_delivery_failed')));
+  if(booking)await queueBooking(data,req,booking,lead,attribution);
   // A failed webhook never prevents a saved lead from appearing in the inbox.
   const {data:cfg}=await db.from('axis_crm_settings').select('enabled').eq('id',true).single();
   if(cfg?.enabled){await db.from('axis_crm_deliveries').upsert({lead_id:saved.id},{onConflict:'lead_id',ignoreDuplicates:true});try{await deliver(saved.id);}catch{/* retry is available in admin */}}
-  return json({success:true});
+  return json({success:true,...(booking?{event_id:booking.event_id,custom_data:booking.custom_data}:{})});
  }
  const token=req.headers.get('authorization')?.replace(/^Bearer /i,'');if(!token)return json({error:'Sign in required.'},401);
  const {data:user,error:authError}=await db.auth.getUser(token);if(authError||!user.user)return json({error:'Sign in required.'},401);

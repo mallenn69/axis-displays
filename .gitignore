@@ -40,3 +40,6 @@ dist-preview/
 preview/rentals/
 
 preview/privacy/
+
+# Supabase CLI local state
+supabase/.temp/

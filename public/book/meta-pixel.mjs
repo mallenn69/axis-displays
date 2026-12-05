@@ -1,3 +1,4 @@
+import {attribution} from './attribution.mjs';
 import {META_ENABLED,META_PIXEL_ID} from './config.mjs';
 let initialized=false;
 const sent=new Set();
@@ -14,6 +15,8 @@ export function bookingMeasurement(){
    const raw=document.cookie.split('; ').find(part=>part.startsWith('_'+name+'='))?.split('=').slice(1).join('=');
    if(raw&&/^fb\.\d+\.\d+\.[A-Za-z0-9_-]+$/.test(raw)&&raw.length<=512)result['meta_'+name]=raw;
   }
+  const a=attribution();
+  if(!result.meta_fbc&&/^[A-Za-z0-9_-]{1,500}$/.test(a.fbclid||'')&&Number.isFinite(a.captured_at))result.meta_fbc=`fb.1.${a.captured_at}.${a.fbclid}`;
   return result;
  }catch{return {}}
 }
@@ -32,12 +35,12 @@ export function startPixel(){
   initialized=true;
  }catch{/* Measurement must not interrupt the booking flow. */}
 }
-export function trackBookingEvent(event,id){
+export function trackBookingEvent(event,eventId,customData={content_name:'Axis rental date request'}){
  try{
   if(!allowed()||!['Lead','Schedule'].includes(event))return;
-  startPixel();const key=id+event;
+  startPixel();const key=eventId;
   if(!initialized||sent.has(key))return;
-  window.fbq('trackSingle',META_PIXEL_ID,event,{content_name:'Axis rental date request'},{eventID:key});sent.add(key);
+  window.fbq('trackSingle',META_PIXEL_ID,event,customData,{eventID:key});sent.add(key);
  }catch{/* Measurement must not interrupt the booking flow. */}
 }
 startPixel();
