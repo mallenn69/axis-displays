@@ -30,3 +30,11 @@ No typed contact fields, notes, raw URLs, Meta cookies, click IDs or IP addresse
 Client: `public/book/funnel.mjs`. Server: `supabase/functions/axis-leads/funnel.mjs`, plus endpoint routing. Display and copy: `src/components/command/booking-funnel-dashboard.tsx` and `src/config/booking-funnel.ts`.
 
 Validation: `node scripts/test-book-funnel.mjs`, `node scripts/test-book-flow.mjs`, `node scripts/test-book-meta.mjs`, existing admin/security tests, production preview build and rental-page checks. The funnel test runs real SQL in PGlite, including role restrictions, cohort filters, backtracking, delayed event order, skipped pricing, recent visitors and deduplicated writes.
+
+
+## Partial answers
+The Booking funnel page includes Incomplete requests, filtered by the same date/device/source controls. The latest 100 partials are available, with 20 initially shown and expandable saved answers. Visitors are anonymous until the existing contact submission succeeds; only staff can read submitted contact details. Successful final requests leave the partial list.
+
+`answers_saved` records an allowlisted snapshot of date, days, occasion, guests, city, indoor/outdoor, power, package and tech. Venue/notes on the last step are debounced (800ms) and flushed on change/visibility loss. No unsubmitted name/phone/email is captured. Measurement opt-outs and GPC still apply. Network failures get one best-effort retry with the same event ID; no lead notifications, CRM writes or Meta conversions are triggered for a draft. Snapshot ordering uses the client sequence, so late requests cannot replace newer answers. Previous unsaved answers cannot be backfilled. Reload starts a separate attempt; drafts are not restored to the visitor's form.
+
+Private `axis_booking_partials` joins the existing server-saved contact event using submission ID and excludes server-confirmed final requests. It is service-role-only behind the existing admin/staff authorization. Partial text is React-escaped in the dashboard. The privacy policy and final-step note disclose saving selections and drafts.

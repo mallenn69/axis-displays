@@ -284,3 +284,122 @@
     font-size: 18px;
   }
 }
+
+.bf-partials {
+  margin-bottom: 20px;
+}
+.bf-partial-count {
+  font-size: 13px;
+  color: #9dcce8;
+  background: #1b3547;
+  padding: 4px 9px;
+  border-radius: 20px;
+}
+.bf-partial-filter {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 12px;
+  color: #9bb2c5;
+}
+.bf-partial-filter select {
+  font: inherit;
+  color: #e4edf5;
+  padding: 9px;
+  background: #172735;
+  border: 1px solid #314351;
+  border-radius: 7px;
+}
+.bf-draft {
+  border-top: 1px solid #2a3b49;
+}
+.bf-draft summary {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 0;
+  cursor: pointer;
+  list-style: none;
+}
+.bf-draft summary::-webkit-details-marker {
+  display: none;
+}
+.bf-draft-person {
+  flex: 1;
+  min-width: 0;
+}
+.bf-draft-person strong {
+  font-size: 15px;
+}
+.bf-draft small {
+  display: block;
+  color: #9bb2c5;
+  font-size: 12px;
+  margin-top: 7px;
+}
+.bf-draft-open {
+  font-size: 12px;
+  color: #91cdf1;
+}
+.bf-draft[open] .bf-draft-open {
+  text-decoration: underline;
+}
+.bf-draft-body {
+  padding: 0 0 18px;
+}
+.bf-draft-contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding: 14px;
+  background: #192c3b;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.bf-draft-contact a {
+  color: #addbfa;
+  overflow-wrap: anywhere;
+}
+.bf-answer-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+  margin: 22px 0;
+}
+.bf-answer-grid dt {
+  color: #91a8bc;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.bf-answer-grid dd {
+  margin: 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.bf-answer-notes {
+  grid-column: 1 / -1;
+}
+@media (max-width: 700px) {
+  .bf-partials .bf-panel-title {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .bf-answer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bf-draft summary {
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .bf-draft-person {
+    flex-basis: 60%;
+  }
+  .bf-draft-open {
+    width: 100%;
+  }
+  .bf-partial-filter select {
+    font-size: 16px;
+  }
+}

@@ -2,6 +2,24 @@ export const funnelCopy = {
   title: "Booking funnel.",
   subtitle: "Booking funnel only · /book/ · separate from website and general rental traffic.",
   nav: "Booking funnel",
+  partialTitle: "Incomplete requests",
+  partialHelp:
+    "Answers saved along the way, including active visits. Contact details appear only after the contact step is submitted. Completed requests leave this list.",
+  partialEmpty:
+    "No partial answers yet. New selections will appear here as visitors fill out the form.",
+  answerLabels: {
+    date: "Event date",
+    days: "Days",
+    event_type: "Occasion",
+    guests: "Guests",
+    city: "City",
+    setting: "Indoor / outdoor",
+    power: "Power",
+    package: "Package",
+    tech: "On-site tech",
+    venue: "Venue",
+    notes: "Notes",
+  },
   steps: [
     "Landing page",
     "Event date",
@@ -18,6 +36,7 @@ export const funnelCopy = {
     "Counts start when this tracking goes live. Browser privacy choices, blocked requests and connection loss can reduce coverage. Contact and request totals here are server-confirmed conversions for measured visits; the lead inbox remains the complete submission record.",
 };
 export type FunnelStats = {
+  partials?: { total: number; items: BookingPartial[] };
   generated_at: string;
   days: number;
   visits: number;
@@ -44,4 +63,19 @@ export type FunnelStats = {
     errors: number;
     status: string;
   }[];
+};
+
+export type BookingPartial = {
+  session_id: string;
+  started_at: string;
+  saved_at: string;
+  last_seen: string;
+  last_step: number;
+  device: string;
+  source: string;
+  campaign: string;
+  ad: string;
+  status: string;
+  answers: Partial<Record<keyof typeof funnelCopy.answerLabels, string | number | boolean>>;
+  contact: null | { name: string; email: string; phone: string };
 };

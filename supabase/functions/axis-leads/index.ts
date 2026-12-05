@@ -72,9 +72,9 @@ Deno.serve(async req=>{
  try {
  if(parts[0]==='funnel'&&req.method==='POST'){
   if(!origin||!allowed.has(origin))return json({error:'Origin not allowed.'},403);
-  if(Number(req.headers.get('content-length'))>4096)return json({error:'Event too large.'},413);
+  if(Number(req.headers.get('content-length'))>8192)return json({error:'Event too large.'},413);
   const reader=req.body?.getReader();if(!reader)return json({error:'Missing event.'},400);let raw='';const decoder=new TextDecoder();let size=0;
-  while(true){const {value,done}=await reader.read();if(done)break;size+=value.length;if(size>4096){await reader.cancel();return json({error:'Event too large.'},413)}raw+=decoder.decode(value,{stream:true});}
+  while(true){const {value,done}=await reader.read();if(done)break;size+=value.length;if(size>8192){await reader.cancel();return json({error:'Event too large.'},413)}raw+=decoder.decode(value,{stream:true});}
   let event;try{event=readFunnel(JSON.parse(raw+decoder.decode()))}catch{return json({error:'Invalid funnel event.'},400)}
   const ip=req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()||'unknown';
   const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('funnel:'+ip+Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')));
@@ -126,7 +126,8 @@ Deno.serve(async req=>{
   const p=new URL(req.url).searchParams;const days=Number(p.get('days')||30);
   if(![7,30,90].includes(days))return json({error:'Invalid date range.'},400);
   const {data,error}=await db.rpc('axis_booking_funnel_summary',{range_days:days,device_filter:p.get('device')||'all',source_filter:p.get('source')||'all'});if(error)throw error;
-  return json(data);
+  const {data:partials,error:partialError}=await db.rpc('axis_booking_partials',{range_days:days,device_filter:p.get('device')||'all',source_filter:p.get('source')||'all'});if(partialError)throw partialError;
+  return json({...data,partials});
  }
  if(parts[0]==='admin'&&req.method==='GET'){
   const {data,error}=await db.from('church_leads').select('*,axis_crm_deliveries(status,attempts,delivered_at,last_error)').order('created_at',{ascending:false}).limit(500);if(error)throw error;

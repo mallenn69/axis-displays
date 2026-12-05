@@ -1,9 +1,10 @@
 import { REQUEST_ENDPOINT } from "./config.mjs";
 import { attribution } from "./attribution.mjs";
-// One attempt per page load. Never collect input values, names, contact details or notes.
-export function createFunnel(sessionId) {
+// One attempt per page load. Contact fields are never captured before submission.
+export function createFunnel(sessionId, getAnswers = () => ({})) {
   let lastStep = -1,
     seq = 0;
+  let lastAnswers = "";
   const allowed = () => {
     try {
       return (
@@ -41,7 +42,7 @@ export function createFunnel(sessionId) {
       ad: clean(a.ad),
     };
   };
-  const event = (kind, step = lastStep, detail = "") => {
+  const event = (kind, step = lastStep, detail = "", answers) => {
     try {
       if (!allowed()) return;
       const body = JSON.stringify({
@@ -52,28 +53,67 @@ export function createFunnel(sessionId) {
         detail,
         seq: ++seq,
         ...context(),
+        ...(answers ? { answers } : {}),
       });
-      void fetch(REQUEST_ENDPOINT + "/funnel", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body,
-        keepalive: true,
-        signal: AbortSignal.timeout(8000),
-      }).catch(() => {});
+      const send = async (retry = true) => {
+        try {
+          if (!allowed()) return;
+          const response = await fetch(REQUEST_ENDPOINT + "/funnel", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body,
+            keepalive: true,
+            signal: AbortSignal.timeout(8000),
+          });
+          if (response.status >= 500) throw Error("Measurement unavailable");
+        } catch {
+          if (retry && kind === "answers_saved") setTimeout(() => void send(false), 1200);
+        }
+      };
+      void send();
     } catch {
       /* Measurement never blocks navigation or a booking. */
     }
   };
+  const saveAnswers = () => {
+    if (!allowed() || lastStep < 1 || lastStep > 7) return;
+    const a = getAnswers();
+    const answers = {};
+    for (const key of [
+      "date",
+      "days",
+      "event_type",
+      "guests",
+      "city",
+      "setting",
+      "power",
+      "package",
+      "tech",
+      "venue",
+      "notes",
+    ]) {
+      if (a[key] !== undefined) answers[key] = a[key];
+    }
+    if (!Object.keys(answers).length) return;
+    const value = JSON.stringify(answers);
+    if (value === lastAnswers) return;
+    lastAnswers = value;
+    event("answers_saved", lastStep, "", answers);
+  };
   document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") saveAnswers();
     if (document.visibilityState === "hidden" && lastStep >= 0) event("page_hidden");
   });
   return {
     view(step) {
-      if (step === lastStep || step > 8) return;
+      if (step > 8) return;
+      const changed = step !== lastStep;
       lastStep = step;
-      event("step_view", step);
+      if (changed) event("step_view", step);
+      saveAnswers();
     },
     event,
+    answers: saveAnswers,
     measurement() {
       return allowed()
         ? { funnel_measurement: "allowed", funnel_context: JSON.stringify(context()) }

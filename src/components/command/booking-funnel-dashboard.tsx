@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { RefreshCw, ArrowUpRight, AlertCircle } from "lucide-react";
 import { leadApi } from "@/lib/lead-api";
-import { funnelCopy as copy, type FunnelStats } from "@/config/booking-funnel";
+import { funnelCopy as copy, type BookingPartial, type FunnelStats } from "@/config/booking-funnel";
 import "./booking-funnel-dashboard.css";
 const percent = (n: number, d: number) => (d ? `${Math.round((n / d) * 100)}%` : "—");
 export function BookingFunnelDashboard({ demo = false }: { demo?: boolean }) {
@@ -114,6 +114,7 @@ export function BookingFunnelDashboard({ demo = false }: { demo?: boolean }) {
               </p>
             </div>
           )}
+          <PartialRequests data={data.partials} />
           <div className="bf-grid">
             <article className="bf-panel">
               <div className="bf-panel-title">
@@ -287,5 +288,118 @@ export function BookingFunnelDashboard({ demo = false }: { demo?: boolean }) {
         </>
       )}
     </section>
+  );
+}
+
+function PartialRequests({ data }: { data: FunnelStats["partials"] }) {
+  const [filter, setFilter] = useState("all");
+  const [limit, setLimit] = useState(20);
+  const rows = (data?.items || []).filter(
+    (r) => filter === "all" || (filter === "contact" ? !!r.contact : r.status === "Incomplete"),
+  );
+  const answer = (key: string, value: string | number | boolean) =>
+    key === "guests"
+      ? { small: "Under 150", medium: "150–350", large: "350+" }[String(value)] || String(value)
+      : typeof value === "boolean"
+        ? value
+          ? "Yes"
+          : "No"
+        : String(value);
+  return (
+    <article className="bf-panel bf-partials">
+      <div className="bf-panel-title">
+        <h2>
+          {copy.partialTitle} <span className="bf-partial-count">{data?.total || 0}</span>
+        </h2>
+        <label className="bf-partial-filter">
+          Show{" "}
+          <select
+            aria-label="Partial request status"
+            value={filter}
+            onChange={(e) => {
+              setFilter(e.target.value);
+              setLimit(20);
+            }}
+          >
+            <option value="all">All partials</option>
+            <option value="stopped">Stopped only</option>
+            <option value="contact">With contact details</option>
+          </select>
+        </label>
+      </div>
+      <p className="bf-help">{copy.partialHelp}</p>
+      {rows.slice(0, limit).map((r: BookingPartial) => (
+        <details className="bf-draft" key={r.session_id}>
+          <summary>
+            <span className="bf-draft-person">
+              <strong>{r.contact?.name || "Anonymous visitor"}</strong>
+              <small>
+                {[r.answers.event_type, r.answers.date, r.answers.city]
+                  .filter(Boolean)
+                  .join(" · ") || "Event details in progress"}
+              </small>
+            </span>
+            <span className="bf-draft-progress">
+              <span
+                className={`bf-status ${r.status === "Incomplete" ? "bf-stopped" : "bf-in-progress"}`}
+              >
+                {r.status}
+              </span>
+              <small>{copy.steps[r.last_step]}</small>
+            </span>
+            <span className="bf-draft-open">View answers</span>
+          </summary>
+          <div className="bf-draft-body">
+            {r.contact ? (
+              <div className="bf-draft-contact">
+                <b>Contact details submitted</b>
+                <a href={`mailto:${r.contact.email}`}>{r.contact.email}</a>
+                <a href={`tel:${r.contact.phone.replace(/[^+0-9]/g, "")}`}>{r.contact.phone}</a>
+              </div>
+            ) : (
+              <p className="bf-help">Contact details have not been submitted for this visit.</p>
+            )}
+            <dl className="bf-answer-grid">
+              {Object.entries(copy.answerLabels).map(([key, label]) => {
+                const value = r.answers[key as keyof typeof r.answers];
+                return value !== undefined && value !== "" ? (
+                  <div className={key === "notes" ? "bf-answer-notes" : ""} key={key}>
+                    <dt>{label}</dt>
+                    <dd>{answer(key, value)}</dd>
+                  </div>
+                ) : null;
+              })}
+            </dl>
+            <p className="bf-help">
+              Last activity{" "}
+              {new Date(r.last_seen).toLocaleString("en-US", {
+                timeZone: "America/Phoenix",
+                month: "short",
+                day: "numeric",
+                hour: "numeric",
+                minute: "2-digit",
+              })}{" "}
+              · {r.device} · {r.source}
+              {r.campaign ? ` / ${r.campaign}` : ""} · Visit {r.session_id.slice(0, 8)}
+            </p>
+          </div>
+        </details>
+      ))}
+      {!rows.length && (
+        <p className="bf-help">
+          {data?.total ? "No partial requests match this status." : copy.partialEmpty}
+        </p>
+      )}
+      {rows.length > limit && (
+        <button className="cc-outline" onClick={() => setLimit((n) => n + 20)}>
+          Show more partials
+        </button>
+      )}
+      {(data?.total || 0) > 100 && (
+        <p className="bf-help">
+          Showing the latest 100 partial requests for these date, device and source filters.
+        </p>
+      )}
+    </article>
   );
 }
