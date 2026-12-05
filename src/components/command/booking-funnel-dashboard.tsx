@@ -222,8 +222,8 @@ export function BookingFunnelDashboard({ demo = false }: { demo?: boolean }) {
           <article className="bf-panel">
             <h2>Recent visits</h2>
             <p className="bf-help">
-              Latest 30 anonymous attempts. No typed names, phone numbers, emails, or notes are
-              recorded in this analytics view.
+              Latest 30 visits shown by anonymous ID. Open Incomplete requests above for saved answers
+              and any submitted contact details.
             </p>
             <div className="bf-table-wrap">
               <table>
