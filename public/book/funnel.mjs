@@ -1,5 +1,5 @@
-import { REQUEST_ENDPOINT } from "./config.mjs";
-import { attribution } from "./attribution.mjs";
+import { REQUEST_ENDPOINT } from "./config.mjs?v=20261206-tracking2";
+import { attribution } from "./attribution.mjs?v=20261206-tracking2";
 // One attempt per page load. Contact fields are never captured before submission.
 export function createFunnel(sessionId, getAnswers = () => ({})) {
   let lastStep = -1,

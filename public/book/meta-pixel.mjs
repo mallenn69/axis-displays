@@ -1,5 +1,5 @@
-import {attribution} from './attribution.mjs';
-import {META_ENABLED,META_PIXEL_ID} from './config.mjs';
+import {attribution} from './attribution.mjs?v=20261206-tracking2';
+import {META_ENABLED,META_PIXEL_ID} from './config.mjs?v=20261206-tracking2';
 let initialized=false;
 const sent=new Set();
 function allowed(){
@@ -43,4 +43,11 @@ export function trackBookingEvent(event,eventId,customData={content_name:'Axis r
   window.fbq('track',event,customData,{eventID:key});sent.add(key);
  }catch{/* Measurement must not interrupt the booking flow. */}
 }
-startPixel();
+export function trackFunnelStart(eventId){
+ try{
+  if(!allowed())return;
+  startPixel();
+  if(!initialized||sent.has(eventId))return;
+  window.fbq('trackCustom','funnel_start',{}, {eventID:eventId});sent.add(eventId);
+ }catch{/* Measurement must not interrupt the booking flow. */}
+}

@@ -1,14 +1,16 @@
-import {variants,heroCopy} from './src/config/landing.mjs';
-import {clarityEvent,clarityStep} from './clarity.mjs';
-import {DATE_COPY} from './date-copy.mjs';
-import {createFunnel} from './funnel.mjs?v=20261206';
-import {attribution,offerText} from './attribution.mjs';
-import {trackBookingEvent,bookingMeasurement} from './meta-pixel.mjs';
+import {variants,heroCopy} from './src/config/landing.mjs?v=20261206-tracking2';
+import {startClarity,clarityEvent,clarityStep} from './clarity.mjs?v=20261206-tracking2';
+import {DATE_COPY} from './date-copy.mjs?v=20261206-tracking2';
+import {createFunnel} from './funnel.mjs?v=20261206-tracking2';
+import {attribution,offerText} from './attribution.mjs?v=20261206-tracking2';
+import {startPixel,trackFunnelStart,trackBookingEvent,bookingMeasurement} from './meta-pixel.mjs?v=20261206-tracking2';
 const icon=(name)=>{const paths={calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>',contact:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="12" cy="9" r="3"/><path d="M7 18v-1a5 5 0 0 1 10 0v1"/>',check:'<path d="m5 12 4 4L19 6"/>',star:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/>'};return `<svg class="web-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths[name]||paths.check}</svg>`};
-import {CHECKOUT_MODE,BUSINESS,REQUEST_ENDPOINT} from './config.mjs';
-import {openCalendar} from './calendar.mjs';
-import {phoneDigits,phoneDisplay,phoneSMS} from './phone.mjs';
-import {packages,price} from './pricing.mjs';
+import {CHECKOUT_MODE,BUSINESS,REQUEST_ENDPOINT} from './config.mjs?v=20261206-tracking2';
+import {openCalendar} from './calendar.mjs?v=20261206-tracking2';
+import {phoneDigits,phoneDisplay,phoneSMS} from './phone.mjs?v=20261206-tracking2';
+import {packages,price} from './pricing.mjs?v=20261206-tracking2';
+startPixel();
+startClarity();
 const app=document.querySelector('#app');let step=0;let submitting=false;const s={date:'',days:1,event:'',guests:'',city:'',setting:'',power:'',name:'',phone:'',email:'',tech:true,selected:1,scenario:'available',venue:'',notes:'',submissionId:(crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)))};const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const money=v=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(v);const today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Phoenix',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());const dateLabel=()=>new Date(s.date+'T12:00:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});const field=(label,key,type='text',extra='')=>`<label class="field">${label}<input name="${key}" type="${type}" value="${esc(s[key]||'')}" ${extra} required></label>`;const choices=(key,items,cls='')=>`<div class="choices ${cls}">${items.map(([v,label,sub])=>`<button type="button" class="choice ${(key==='days'?(durationChosen&&(v===3?s.days>=3:s.days===v)):s[key]===v)?'selected':''}" aria-pressed="${key==='days'?(durationChosen&&(v===3?s.days>=3:s.days===v)):s[key]===v}" data-key="${key}" data-value="${esc(v)}">${label}${sub?`<small>${sub}</small>`:''}</button>`).join('')}</div>`;const next=()=>'<div class="mobile-action"><button class="primary continue" type="submit">Continue →</button></div>';const recommended=()=>s.guests==='small'?0:s.guests==='large'?2:1;
 let hasPartialAnswers=false, packagePreviewSeen=false;
 const funnel=createFunnel(s.submissionId,()=>{
@@ -19,8 +21,12 @@ let partialTimer,started=false,durationChosen=false;
 const landingAd=new URLSearchParams(location.search).get('ad');
 const variantKey=['wedding','vs','holiday','slides'].includes(landingAd)?landingAd:'quote';
 const variant=variants[variantKey];
-function startDate(date){hasPartialAnswers=true;s.date=date;if(!started){started=true;funnel.event('funnel_start',1);clarityEvent('funnel_start')}step=1;render();window.scrollTo(0,0)}
-function chooseDate(){openCalendar({value:s.date,min:today,onSelect:startDate})}
+function startDate(date){hasPartialAnswers=true;s.date=date;step=1;render();window.scrollTo(0,0)}
+function chooseDate(){
+ startPixel();startClarity();
+ if(!started){started=true;funnel.event('funnel_start',1);clarityEvent('funnel_start');trackFunnelStart(s.submissionId+'funnel_start')}
+ openCalendar({value:s.date,min:today,onSelect:startDate});
+}
 function heroDate(){return `<div class="hero-date"><label id="event-date-label">${heroCopy.dateLabel}</label><button type="button" class="date-trigger" id="pick-date" aria-haspopup="dialog" aria-labelledby="event-date-label date-value" aria-describedby="date-hint"><span class="date-icon">${icon('calendar')}</span><span class="date-copy"><b id="date-value">${s.date?dateLabel():DATE_COPY.prompt}</b><span class="date-hint" id="date-hint">${heroCopy.dateHint}</span></span><svg class="date-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></div>`}
 
 const daysValue=()=>s.days===3?'3+':s.days;
