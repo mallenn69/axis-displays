@@ -1,7 +1,7 @@
 import {variants,heroCopy} from './src/config/landing.mjs';
 import {clarityEvent,clarityStep} from './clarity.mjs';
 import {DATE_COPY} from './date-copy.mjs';
-import {createFunnel} from './funnel.mjs';
+import {createFunnel} from './funnel.mjs?v=20261206';
 import {attribution,offerText} from './attribution.mjs';
 import {trackBookingEvent,bookingMeasurement} from './meta-pixel.mjs';
 const icon=(name)=>{const paths={calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>',contact:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="12" cy="9" r="3"/><path d="M7 18v-1a5 5 0 0 1 10 0v1"/>',check:'<path d="m5 12 4 4L19 6"/>',star:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/>'};return `<svg class="web-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths[name]||paths.check}</svg>`};
