@@ -1,3 +1,4 @@
+import './generate-book-copy.mjs';
 import './generate-privacy.mjs';
 import {rentalPackages,packageCopy} from '../src/config/rentals/packages.mjs';
 import {mkdirSync,writeFileSync} from 'node:fs';
