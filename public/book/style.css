@@ -43,3 +43,36 @@
 .hero .visual.logo-wall{min-height:0;aspect-ratio:8/5;align-self:center;width:100%}
 .hero .visual.logo-wall .hero-image{width:100%;height:200%;max-width:none;object-fit:fill;object-position:initial;top:auto;bottom:0;clip-path:none;transform:none}
 .hero .visual.logo-wall .stamp{display:none}.hero .visual.logo-wall:after{display:none}
+
+/* A shorter landing page, supported by real install photography. */
+header #header-text{font-size:14px;line-height:1.4;font-weight:600;letter-spacing:0;color:#d8eef9;text-decoration:none;padding:10px 0 10px 12px}
+header #header-text:hover{color:var(--blue)}
+.hero .visual.real-install{min-height:0;aspect-ratio:4/3;align-self:center}
+.hero .visual.real-install .hero-image{object-fit:cover}
+.hero .visual.real-install .stamp,.hero .visual.real-install:after{display:none}
+.real-installs,.how-it-works{max-width:1320px;padding:0 5%;margin:0 auto 32px}
+.strip-heading{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:18px}
+.strip-heading h2,.how-it-works h2{font-size:32px;letter-spacing:0;margin:0}
+.strip-heading p{font-size:14px;margin:0}
+.install-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;border-radius:6px}
+.install-strip:focus-visible{outline:2px solid var(--blue);outline-offset:5px}
+.install-strip figure{margin:0;overflow:hidden;border-radius:5px;background:#101720}
+.install-strip img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
+.includes{margin-bottom:32px;padding-block:24px;gap:16px;font-size:14px}
+.how-it-works{text-align:center;margin-bottom:38px}
+.how-it-works ol{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin:24px 0;padding:0;text-align:left}
+.how-it-works li{display:flex;align-items:center;gap:14px;font-weight:600;font-size:17px}
+.how-it-works li>span{font:600 30px 'Barlow Condensed',Impact,sans-serif;color:var(--blue)}
+.how-it-works li:not(:last-child):after{content:'→';color:#708393;margin-left:auto;font-size:24px;font-weight:400}
+.repeat-date{min-width:260px}.repeat-date .web-icon{margin-right:6px}
+@media(max-width:680px){
+ header #header-text{font-size:13px;padding-left:8px}
+ .real-installs,.how-it-works{padding:0 22px;margin-bottom:26px}
+ .strip-heading{display:block;margin-bottom:14px}.strip-heading h2,.how-it-works h2{font-size:30px}
+ .strip-heading p{font-size:13px;margin-top:8px}
+ .install-strip{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;padding-bottom:10px;scrollbar-width:thin;scrollbar-color:#385268 #101720}
+ .install-strip figure{flex:0 0 84%;scroll-snap-align:start}
+ .includes{margin-bottom:26px;padding-block:20px;gap:14px;font-size:13px}.includes b{grid-column:1/-1;font-size:15px}
+ .how-it-works ol{grid-template-columns:1fr;gap:15px;margin:20px 0}.how-it-works li{font-size:16px}.how-it-works li:not(:last-child):after{display:none}
+ .repeat-date{width:100%;min-width:0}.how-it-works{margin-bottom:30px}
+}
