@@ -1,3 +1,4 @@
+import {requestIP,parseIP} from './network.mjs';
 import {readFunnel,saveFunnelConversion} from './funnel.mjs';
 import { buildMetaEvent, sendMetaEvent } from './meta.mjs';
 import { readAttribution, readBooking, notificationPayload } from './booking.mjs';
@@ -61,7 +62,12 @@ async function queueBooking(data:FormData,req:Request,booking:any,lead:any,attri
  const {error}=await db.from('axis_book_events').upsert({event_id:booking.event_id,submission_id:lead.submission_id,event_name:booking.stage,lead_payload:lead,attribution,booking_details:booking.details,meta_payload:event,meta_status:event?'pending':'skipped',crm_status:booking.stage==='Lead'?'pending':'skipped',email_notification_status:booking.stage==='Lead'?'pending':'skipped'},{onConflict:'event_id',ignoreDuplicates:true});
  if(error)throw error;
  await saveFunnelConversion(db,data,booking.stage,lead.submission_id);
+ if(data.get('funnel_measurement')==='allowed')await saveNetwork(req,lead.submission_id);
  EdgeRuntime.waitUntil(dispatchBooking(booking.event_id).catch(()=>console.warn('axis_booking_delivery_failed')));
+}
+async function saveNetwork(req:Request,sessionId:string){
+ const ip=requestIP(req);if(!ip||req.headers.get('sec-gpc')==='1')return;
+ try{const {error}=await db.rpc('axis_record_booking_network',{target:sessionId,address:ip});if(error)console.warn('axis_network_capture_failed');}catch{console.warn('axis_network_capture_failed')}
 }
 Deno.serve(async req=>{
  const origin=req.headers.get('origin');const cors={'Access-Control-Allow-Origin':origin&&allowed.has(origin)?origin:'https://axisledwalls.com','Access-Control-Allow-Headers':'authorization, apikey, content-type','Access-Control-Allow-Methods':'GET, POST, PATCH, PUT, OPTIONS','Vary':'Origin'};
@@ -80,6 +86,7 @@ Deno.serve(async req=>{
   const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('funnel:'+ip+Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')));
   const key=Array.from(new Uint8Array(hash)).map(x=>x.toString(16).padStart(2,'0')).join('');
   const {data:ok,error}=await db.rpc('axis_record_booking_funnel',{record:event,key_hash:key});if(error)throw error;
+  if(ok)await saveNetwork(req,event.session_id);
   return json({success:!!ok},ok?200:429);
  }
  if(!parts.length&&req.method==='POST'){
@@ -122,12 +129,29 @@ Deno.serve(async req=>{
  const {data:user,error:authError}=await db.auth.getUser(token);if(authError||!user.user)return json({error:'Sign in required.'},401);
  const {data:member,error:memberError}=await db.from('axis_staff_members').select('role').eq('user_id',user.user.id).maybeSingle();if(memberError||!member||!roles.includes(member.role))return json({error:'Your account has not been granted workspace access.'},403);
  const role=member.role;const edit=role!=='viewer';const owner=['owner','admin'].includes(role);
+ if(parts[0]==='internal-networks'&&req.method==='POST'){
+  if(!owner)return json({error:'Owner or admin access required.'},403);
+  const body=await req.json();
+  if(!['add','add_current','remove'].includes(body.action))return json({error:'Invalid action.'},400);
+  const ip=body.action==='add_current'?requestIP(req):parseIP(body.ip);
+  if(!ip)return json({error:'Invalid IP address. Use one public IPv4 or IPv6 address, without a port or range.'},400);
+  if(body.action==='remove'){
+   const {error}=await db.from('axis_internal_networks').delete().eq('ip',ip);if(error)throw error;
+  }else{
+   const label=body.action==='add_current'?'My network':String(body.label||'Testing bot').trim();
+   if(!label||label.length>100)return json({error:'Invalid label.'},400);
+   const {error}=await db.from('axis_internal_networks').upsert({ip,label},{onConflict:'ip'});if(error)throw error;
+  }
+  return json({success:true});
+ }
  if(parts[0]==='funnel'&&req.method==='GET'){
   const p=new URL(req.url).searchParams;const days=Number(p.get('days')||30);
   if(![7,30,90].includes(days))return json({error:'Invalid date range.'},400);
-  const {data,error}=await db.rpc('axis_booking_funnel_summary',{range_days:days,device_filter:p.get('device')||'all',source_filter:p.get('source')||'all'});if(error)throw error;
-  const {data:partials,error:partialError}=await db.rpc('axis_booking_partials',{range_days:days,device_filter:p.get('device')||'all',source_filter:p.get('source')||'all'});if(partialError)throw partialError;
-  return json({...data,partials});
+  const {data,error}=await db.rpc('axis_booking_funnel_summary',{range_days:days,device_filter:p.get('device')||'all',source_filter:p.get('source')||'all',include_internal:p.get('include_internal')==='true'});if(error)throw error;
+  const {data:partials,error:partialError}=await db.rpc('axis_booking_partials',{range_days:days,device_filter:p.get('device')||'all',source_filter:p.get('source')||'all',include_internal:p.get('include_internal')==='true'});if(partialError)throw partialError;
+  const networks=owner?await db.from('axis_internal_networks').select('ip,label').order('created_at'):null;
+  if(networks?.error)throw networks.error;
+  return json({...data,partials,can_manage_internal:owner,current_ip:owner?requestIP(req):null,internal_networks:networks?.data||[]});
  }
  if(parts[0]==='admin'&&req.method==='GET'){
   const {data,error}=await db.from('church_leads').select('*,axis_crm_deliveries(status,attempts,delivered_at,last_error)').order('created_at',{ascending:false}).limit(500);if(error)throw error;

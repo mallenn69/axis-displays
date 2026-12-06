@@ -69,4 +69,36 @@ assert.equal((await db.query("select axis_booking_partials(7,'all','google') as 
 await db.query(`insert into axis_book_events values($1,$2,'Schedule','{}')`,[stopped+'Schedule',stopped]);
 assert.equal((await db.query('select axis_booking_partials() as p')).rows[0].p.total,0);
 await db.exec('set role anon');await assert.rejects(db.query('select axis_booking_partials()'));await db.exec('reset role;set role authenticated');await assert.rejects(db.query('select axis_booking_partials()'));await assert.rejects(db.query('select answers from axis_booking_funnel'));await db.exec('reset role');
+// IP exclusions affect every cohort metric and partials, without deleting original records.
+await db.exec(readFileSync(new URL('../supabase/migrations/20261206172108_booking_internal_traffic.sql',import.meta.url),'utf8'));
+const baseline=(await db.query('select axis_booking_funnel_summary() as s')).rows[0].s;
+await db.query("delete from axis_book_events where submission_id=$1 and event_name='Schedule'",[stopped]);
+await db.query("select axis_record_booking_network($1,'203.0.113.8')",[stopped]);
+await db.query("select axis_record_booking_network($1,'203.0.113.8')",[session]);
+await db.exec("insert into axis_internal_networks(ip,label) values('203.0.113.8','Office')");
+let filtered=(await db.query('select axis_booking_funnel_summary() as s')).rows[0].s;
+assert.equal(filtered.visits,baseline.visits-2);assert.equal(filtered.internal_excluded,2);assert.equal(filtered.requests,0);
+assert.equal((await db.query('select axis_booking_partials() as p')).rows[0].p.total,0);
+assert.equal((await db.query("select axis_booking_partials(30,'all','all',true) as p")).rows[0].p.total,1);
+const included=(await db.query("select axis_booking_funnel_summary(30,'all','all',true) as s")).rows[0].s;
+assert.equal(included.visits,baseline.visits);assert.equal(included.recent.filter(r=>r.internal).length,2);
+await db.exec("delete from axis_internal_networks where ip='203.0.113.8'");
+assert.equal((await db.query('select axis_booking_funnel_summary() as s')).rows[0].s.visits,baseline.visits);
+await db.query("select axis_record_booking_network($1,'2001:db8:0:0:0:0:0:1')",[session]);
+await db.exec("insert into axis_internal_networks(ip,label) values('2001:db8::1','IPv6 test')");
+assert.equal((await db.query('select axis_booking_funnel_summary() as s')).rows[0].s.internal_excluded,1);
+await db.exec("update axis_booking_networks set last_seen=now()-interval '91 days'");
+assert.equal((await db.query('select axis_booking_funnel_summary() as s')).rows[0].s.internal_excluded,0);
+await db.query("select axis_record_booking_network($1,'203.0.113.9')",[active]);
+assert.equal((await db.query('select count(*)::int as n from axis_booking_networks')).rows[0].n,1);
+for(const role of ['anon','authenticated']){
+ await db.exec('set role '+role);
+ await assert.rejects(db.query('select * from axis_booking_networks'));
+ await assert.rejects(db.query('select * from axis_internal_networks'));
+ await assert.rejects(db.query('select axis_booking_is_internal($1)',[session]));
+ await assert.rejects(db.query('select axis_booking_funnel_summary()'));
+ await assert.rejects(db.query("select axis_record_booking_network($1,'203.0.113.9')",[active]));
+ await db.exec('reset role');
+}
+console.log('PASS: IP exclusion/reversal, shared networks, IPv6 normalization, unclassified historical visits, retention, metrics/partials consistency and private-only access.');
 await db.close();console.log('PASS: funnel validation, spoofed-completion rejection, strict partial-answer projection, no unsent contact capture, latest-answer ordering, contact linkage and completed-request exclusion, opt-outs, view dedup, ordered transitions, cohort/drop-off math, skipped pricing, recent activity, filters, private access and idempotent writes.');

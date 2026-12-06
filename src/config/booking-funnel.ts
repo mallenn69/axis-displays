@@ -36,6 +36,10 @@ export const funnelCopy = {
     "Counts start when this tracking goes live. Browser privacy choices, blocked requests and connection loss can reduce coverage. Contact and request totals here are server-confirmed conversions for measured visits; the lead inbox remains the complete submission record.",
 };
 export type FunnelStats = {
+  internal_excluded: number;
+  can_manage_internal: boolean;
+  current_ip: string | null;
+  internal_networks: { ip: string; label: string }[];
   partials?: { total: number; items: BookingPartial[] };
   generated_at: string;
   days: number;
@@ -52,6 +56,7 @@ export type FunnelStats = {
   source_options: string[];
   errors: { step: number; event: string; detail: string; occurrences: number; visits: number }[];
   recent: {
+    internal?: boolean;
     session_id: string;
     started_at: string;
     last_seen: string;

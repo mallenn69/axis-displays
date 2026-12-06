@@ -9,6 +9,10 @@ export function BookingFunnelDashboard({ demo = false }: { demo?: boolean }) {
     [days, setDays] = useState("30"),
     [device, setDevice] = useState("all"),
     [source, setSource] = useState("all"),
+    [includeInternal, setIncludeInternal] = useState(false),
+    [networkBusy, setNetworkBusy] = useState(false),
+    [networkIP, setNetworkIP] = useState(""),
+    [networkLabel, setNetworkLabel] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const generation = useRef(0);
@@ -19,7 +23,7 @@ export function BookingFunnelDashboard({ demo = false }: { demo?: boolean }) {
     setData(null);
     try {
       const result = await leadApi<FunnelStats>(
-        `funnel?${new URLSearchParams({ days, device, source })}`,
+        `funnel?${new URLSearchParams({ days, device, source, include_internal: String(includeInternal) })}`,
       );
       if (version === generation.current) setData(result);
     } catch (e) {
@@ -29,12 +33,25 @@ export function BookingFunnelDashboard({ demo = false }: { demo?: boolean }) {
       if (version === generation.current) setBusy(false);
     }
   }
+  async function updateNetwork(action: "add_current" | "add" | "remove", ip?: string) {
+    setNetworkBusy(true);
+    setError("");
+    try {
+      await leadApi("internal-networks", {
+        method: "POST", body: { action, ip, label: networkLabel || "Testing bot" },
+      });
+      setNetworkIP(""); setNetworkLabel("");
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Unable to update network exclusions.");
+    } finally { setNetworkBusy(false); }
+  }
   useEffect(() => {
     if (!demo) void load();
     return () => {
       generation.current++;
     };
-  }, [days, device, source, demo]);
+  }, [days, device, source, includeInternal, demo]);
   if (demo)
     return (
       <p className="cc-notice">
@@ -73,6 +90,10 @@ export function BookingFunnelDashboard({ demo = false }: { demo?: boolean }) {
             </select>
           </label>
         </div>
+        <label className="bf-internal-toggle">
+          <input type="checkbox" checked={includeInternal} onChange={(e) => setIncludeInternal(e.target.checked)} />
+          Show internal traffic
+        </label>
         <button className="cc-outline" disabled={busy} onClick={() => void load()}>
           <RefreshCw size={15} /> {busy ? "Loading…" : "Refresh"}
         </button>
@@ -88,6 +109,26 @@ export function BookingFunnelDashboard({ demo = false }: { demo?: boolean }) {
       {busy && <p role="status">Loading booking funnel…</p>}
       {data && (
         <>
+          <p className="bf-help">
+            {includeInternal ? "Including" : "Excluding"} {data.internal_excluded || 0} internal visits in this view.
+            IP matching applies to newly recorded visits; older visits without an IP remain included.
+          </p>
+          {data.can_manage_internal && <details className="bf-panel bf-network-settings">
+            <summary>Internal traffic · IP exclusions</summary>
+            <p className="bf-help">Exclude your public IP to filter your computer and bots on the same Wi-Fi from booking analytics and incomplete requests. This does not delete leads or change Meta/Clarity reports. Everyone sharing an excluded IP is filtered; update it if your IP changes.</p>
+            <p>Your current public IP: <code>{data.current_ip || "Unavailable"}</code></p>
+            <button className="cc-outline" disabled={networkBusy || !data.current_ip} onClick={() => void updateNetwork("add_current")}>Exclude my current IP</button>
+            <div className="bf-network-add">
+              <label>Another IP<input value={networkIP} onChange={(e) => setNetworkIP(e.target.value)} placeholder="Bot public IPv4 or IPv6" /></label>
+              <label>Label<input value={networkLabel} onChange={(e) => setNetworkLabel(e.target.value)} placeholder="Testing bot" maxLength={100} /></label>
+              <button className="cc-outline" disabled={networkBusy || !networkIP.trim()} onClick={() => void updateNetwork("add", networkIP)}>Exclude IP</button>
+            </div>
+            {(data.internal_networks || []).map((network) => <div className="bf-network-row" key={network.ip}>
+              <span>{network.label} · <code>{network.ip}</code></span>
+              <button className="cc-outline" disabled={networkBusy} onClick={() => void updateNetwork("remove", network.ip)}>Stop excluding</button>
+            </div>)}
+            {!data.internal_networks?.length && <p className="bf-help">No IP exclusions yet.</p>}
+          </details>}
           <div className="bf-metrics">
             {[
               ["Visits", data.visits, "Landing-page attempts"],
@@ -245,7 +286,7 @@ export function BookingFunnelDashboard({ demo = false }: { demo?: boolean }) {
                 <tbody>
                   {data.recent.map((r) => (
                     <tr key={r.session_id}>
-                      <td>{r.session_id.slice(0, 8)}</td>
+                      <td>{r.session_id.slice(0, 8)}{r.internal && <small>Internal</small>}</td>
                       <td>
                         {new Date(r.started_at).toLocaleString("en-US", {
                           timeZone: "America/Phoenix",

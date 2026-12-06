@@ -403,3 +403,4 @@
     font-size: 16px;
   }
 }
+.bf-internal-toggle{display:flex;align-items:center;gap:8px;font-size:14px}.bf-internal-toggle input{width:18px;height:18px}.bf-network-settings{margin-bottom:20px}.bf-network-settings summary{cursor:pointer;font-weight:700}.bf-network-add{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin:18px 0}.bf-network-add label{display:grid;gap:6px;font-size:13px}.bf-network-add input{background:#10151c;color:#fff;border:1px solid #39424e;border-radius:6px;padding:10px;font-size:16px;max-width:100%}.bf-network-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;flex-wrap:wrap}.bf-network-settings code{overflow-wrap:anywhere}
