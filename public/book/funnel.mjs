@@ -1,11 +1,13 @@
-import { REQUEST_ENDPOINT } from "./config.mjs?v=20261206-contactfirst";
-import { attribution } from "./attribution.mjs?v=20261206-contactfirst";
+import {isTestMode} from './test-mode.mjs?v=20261206-testing';
+import { REQUEST_ENDPOINT } from "./config.mjs?v=20261206-testing";
+import { attribution } from "./attribution.mjs?v=20261206-testing";
 // One attempt per page load. Contact fields are never captured before submission.
 export function createFunnel(sessionId, getAnswers = () => ({})) {
   let lastStep = -1,
     seq = 0;
   let lastAnswers = "";
   const allowed = () => {
+    if (isTestMode()) return false;
     try {
       return (
         ["axisledwalls.com", "www.axisledwalls.com"].includes(location.hostname) &&

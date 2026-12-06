@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {webcrypto} from 'node:crypto';
+import {JSDOM} from 'jsdom';
+import {variants,heroCopy,landingContent,funnelFormCopy} from '../src/config/booking-landing.mjs';
+import {DATE_COPY,minimumBookingDate} from '../src/config/booking-date.mjs';
+import {packages,price} from '../public/book/pricing.mjs';
+import {phoneDigits,phoneDisplay,phoneSMS} from '../public/book/phone.mjs';
+const code=name=>readFileSync(new URL('../public/book/'+name,import.meta.url),'utf8').replace(/^import .*\n/gm,'').replaceAll('export function','function').replaceAll('export const','const');
+for(const scenario of ['normal','query','persisted','exit','blocked-storage']){
+ const preview=['query','persisted','blocked-storage'].includes(scenario);
+ const query=scenario==='query'||scenario==='blocked-storage'?'?testing=1':scenario==='exit'?'?testing=0':'';
+ const dom=new JSDOM('<header></header><a id="home"></a><main id="app"></main>',{url:'https://axisledwalls.com/book/'+query,runScripts:'outside-only'});
+ const w=dom.window,requests=[];let pickDate;
+ Object.defineProperty(w,'crypto',{value:webcrypto});
+ if(scenario==='persisted'||scenario==='exit')w.localStorage.setItem('axis-book-testing','yes');
+ if(scenario==='blocked-storage')Object.defineProperty(w,'localStorage',{get(){throw Error('disabled')}});
+ Object.assign(w,{variants,heroCopy,landingContent,funnelFormCopy,DATE_COPY,minimumBookingDate,packages,price,phoneDigits,phoneDisplay,phoneSMS,META_ENABLED:true,META_PIXEL_ID:'1135493235533163',REQUEST_ENDPOINT:'https://test.invalid',CHECKOUT_MODE:'request',BUSINESS:{name:'Marcus',phone:'+16233773272'},AbortSignal,attribution:()=>({}),offerText:()=>'',matchMedia:()=>({matches:true}),scrollTo:()=>{},openCalendar:({onSelect})=>{pickDate=onSelect},fetch:async(...args)=>{requests.push(args);return {ok:true,json:async()=>({success:true})}}});
+ const load=(name,exports)=>w.eval(`Object.assign(window,(()=>{${code(name)};return {${exports.join(',')}}})())`);
+ load('test-mode.mjs',['isTestMode','showTestNotice']);
+ load('meta-pixel.mjs',['startPixel','trackBookingEvent','trackFunnelStart','bookingMeasurement']);
+ load('clarity.mjs',['startClarity','clarityEvent','clarityStep']);
+ load('funnel.mjs',['createFunnel']);
+ w.eval(code('app.mjs'));
+ assert.equal(w.isTestMode(),preview);
+ assert.equal(!!w.document.querySelector('#testing-notice'),preview);
+ if(!preview){assert.equal(typeof w.fbq,'function');assert.equal(typeof w.clarity,'function');assert.equal(requests.length,1);dom.window.close();continue;}
+ assert.equal(w.fbq,undefined);assert.equal(w.clarity,undefined);
+ w.document.querySelector('#pick-date').click();pickDate(minimumBookingDate());
+ w.document.querySelector('[data-key=event][data-value=Wedding]').click();
+ w.document.querySelector('[name=name]').value='Preview only';w.document.querySelector('[name=phone]').value='6025550100';
+ const submit=()=>w.document.querySelector('#flow').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
+ submit();await new Promise(r=>setTimeout(r,0));
+ assert(w.document.querySelector('h2').textContent.includes('price'));
+ w.document.querySelector('#checkout').click();submit();await new Promise(r=>setTimeout(r,0));
+ assert.equal(w.document.querySelector('h2').textContent,'Test complete.');
+ assert.equal(requests.length,0,'Preview must never post leads or analytics');
+ assert.equal(w.document.querySelectorAll('script').length,0);
+ assert.deepEqual(Object.keys(w.bookingMeasurement()),[]);
+ assert(w.document.querySelector('#testing-notice a').href.includes('testing=0'));
+ dom.window.close();
+}
+console.log('PASS: preview persists, exits explicitly, tolerates unavailable storage, completes the form with zero outbound requests; normal visitors still initialize tracking.');

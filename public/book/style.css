@@ -84,3 +84,5 @@ header #header-text:hover{color:var(--blue)}
 .estimate-basis{font-size:14px;max-width:720px}.card .amount{overflow-wrap:anywhere}
 @media(max-width:680px){body[data-step="5"] .wizard{padding-top:20px}body[data-step="5"] h2{font-size:40px}body[data-step="5"] .field{margin:18px 0}.refinements{padding:15px}.refinements>summary{font-size:15px}.refine-choices .choice{font-size:14px;padding:12px 6px}}
 @media(max-width:680px){body[data-step="5"] .wizard{padding-top:16px}body[data-step="5"] .progress{margin:12px 0 22px}body[data-step="5"] h2{font-size:36px;margin-bottom:12px}body[data-step="5"] h2+p{font-size:14px;line-height:1.45;margin-bottom:16px}body[data-step="5"] .field{margin:14px 0}body[data-step="5"] .field input{margin-top:6px;padding:14px}body[data-step="5"] .continue{margin-top:12px}}
+
+#testing-notice{max-width:1120px;margin:16px auto;padding:14px 20px;background:#172731;color:#d4eefb;font-size:14px;line-height:1.5;border-radius:8px}#testing-notice a{color:#75ddff;text-decoration:underline;white-space:nowrap}

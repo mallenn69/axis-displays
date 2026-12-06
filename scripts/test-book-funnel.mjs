@@ -22,7 +22,7 @@ assert.equal(upserts[0].b.id,session+':request_saved');assert.equal(upserts[0].b
 const browserCode=readFileSync(new URL('../public/book/funnel.mjs',import.meta.url),'utf8').replace(/^import .*\n/gm,'').replace('export function','function');
 for(const opt of ['allowed','declined','gpc','traffic-no','blocked-storage']){
  const dom=new JSDOM('',{url:'https://axisledwalls.com/book/',runScripts:'outside-only'});const w=dom.window,calls=[];
- Object.defineProperty(w,'crypto',{value:webcrypto});w.matchMedia=()=>({matches:true});w.fetch=async(u,o)=>{calls.push(JSON.parse(o.body));return {ok:true}};w.AbortSignal=AbortSignal;w.REQUEST_ENDPOINT='https://example.com/api';w.attribution=()=>({utm_source:'facebook',utm_campaign:'December',ad:'quote',fbclid:'not-stored'});
+ w.isTestMode=()=>false;Object.defineProperty(w,'crypto',{value:webcrypto});w.matchMedia=()=>({matches:true});w.fetch=async(u,o)=>{calls.push(JSON.parse(o.body));return {ok:true}};w.AbortSignal=AbortSignal;w.REQUEST_ENDPOINT='https://example.com/api';w.attribution=()=>({utm_source:'facebook',utm_campaign:'December',ad:'quote',fbclid:'not-stored'});
  if(opt==='declined')w.localStorage.setItem('axis-ad-measurement','declined');if(opt==='traffic-no')w.localStorage.setItem('axis-traffic-consent-v1','no');if(opt==='gpc')Object.defineProperty(w.navigator,'globalPrivacyControl',{value:true});if(opt==='blocked-storage')Object.defineProperty(w,'localStorage',{get(){throw Error('blocked')}});
  w.eval(browserCode+`;const f=createFunnel('${session}');f.view(0);f.view(0);f.view(1);f.view(0);f.event('validation_error',5,'email');window.m=f.measurement();window.f=f;`);
  const before=calls.length;

@@ -1,8 +1,9 @@
-import {attribution} from './attribution.mjs?v=20261206-contactfirst';
-import {META_ENABLED,META_PIXEL_ID} from './config.mjs?v=20261206-contactfirst';
+import {isTestMode} from './test-mode.mjs?v=20261206-testing';
+import {attribution} from './attribution.mjs?v=20261206-testing';
+import {META_ENABLED,META_PIXEL_ID} from './config.mjs?v=20261206-testing';
 let initialized=false;
 const sent=new Set();
-function allowed(){
+function allowed(){if(isTestMode())return false;
  if(!META_ENABLED||navigator.globalPrivacyControl)return false;
  if(!['axisledwalls.com','www.axisledwalls.com'].includes(location.hostname)||!/^\/book\/?$/.test(location.pathname))return false;
  try{const choice=localStorage.getItem('axis-ad-measurement');return choice===null||choice==='allowed'}catch{return false}

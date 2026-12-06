@@ -6,7 +6,7 @@ for(const optedOut of [false,true]){
  const dom=new JSDOM('<head></head><body></body>',{url:'https://axisledwalls.com/book/?ad=quote',runScripts:'outside-only'});
  const w=dom.window;
  if(optedOut)w.localStorage.setItem('axis-ad-measurement','declined');
- Object.assign(w,{META_ENABLED:true,META_PIXEL_ID:'1135493235533163',attribution:()=>({})});
+ Object.assign(w,{isTestMode:()=>false,showTestNotice:()=>{},META_ENABLED:true,META_PIXEL_ID:'1135493235533163',attribution:()=>({})});
  w.eval(source('meta-pixel.mjs')+'\nstartPixel();startPixel();trackFunnelStart("one-start");trackFunnelStart("one-start");');
  w.eval(source('clarity.mjs')+'\nstartClarity();startClarity();');
  assert.equal(w.document.querySelectorAll('script[src*="fbevents.js"]').length,optedOut?0:1);
