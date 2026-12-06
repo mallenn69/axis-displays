@@ -19,6 +19,9 @@ assert.equal(event.user_data.fbc,'fb.1.1700000000000.ABC123');assert(!JSON.strin
 for(const p of packages)for(const days of [1,2,3])for(const date of ['2026-12-20','2026-12-19'])for(const tech of [true,false])for(const city of ['Phoenix','Other Valley city']){
  data.set('booking_details',JSON.stringify({...details,package:p.name,days,date,tech,city}));assert.equal(readBooking(data,id).details.total,price(p,date,days,tech,city).total);
 }
+data.set('booking_details',JSON.stringify({...details,days:'3+'}));
+assert.equal(readBooking(data,id).details.days,'3+');assert.equal(readBooking(data,id).details.price_basis_days,3);assert.equal(readBooking(data,id).details.total,price(packages[1],details.date,3,true,details.city).total);
+data.set('booking_details',JSON.stringify({...details,days:'4+'}));assert.throws(()=>readBooking(data,id));
 data.set('booking_details',JSON.stringify({...details,city:'Outside the Valley'}));const outside=await buildMetaEvent(data,req,readBooking(data,id),lead,a);assert(!outside.user_data.st);assert(!outside.user_data.ct);assert(!('value' in outside.custom_data));
 data.set('booking_details',JSON.stringify(details));data.set('booking_stage','Lead');data.set('event_id',id+'Lead');const leadEvent=await buildMetaEvent(data,req,readBooking(data,id),lead,a);assert.equal(leadEvent.event_name,'Lead');assert(!leadEvent.custom_data);
 data.set('event_id','bad');assert.throws(()=>readBooking(data,id));data.set('event_id',id+'Lead');

@@ -53,7 +53,7 @@ export function readAnswers(value) {
     a.date = value.date;
   }
   if (value.days !== undefined) {
-    if (!Number.isInteger(value.days) || value.days < 1 || value.days > 30)
+    if (value.days !== "3+" && (!Number.isInteger(value.days) || value.days < 1 || value.days > 30))
       throw Error("Invalid days.");
     a.days = value.days;
   }
@@ -85,6 +85,7 @@ export function readFunnel(b) {
     b.step > 8 ||
     ![
       "step_view",
+      "funnel_start",
       "validation_error",
       "submit_attempt",
       "submit_error",
@@ -97,6 +98,7 @@ export function readFunnel(b) {
     throw Error("Invalid funnel step.");
   if (b.event === "answers_saved" && ![1, 2, 3, 4, 5, 6, 7].includes(b.step))
     throw Error("Invalid draft step.");
+  if (b.event === "funnel_start" && b.step !== 1) throw Error("Invalid start step.");
   const details = [
     "",
     "date",

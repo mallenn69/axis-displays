@@ -4,6 +4,7 @@ import {PGlite} from '@electric-sql/pglite';
 import {webcrypto} from 'node:crypto';
 import {JSDOM} from 'jsdom';
 import {readFunnel,readAnswers,saveFunnelConversion} from '../supabase/functions/axis-leads/funnel.mjs';
+assert.equal(readAnswers({days:'3+'}).days,'3+');
 const session='00000000-0000-4000-8000-000000000001';
 const valid={id:session,session_id:session,event:'step_view',step:0,seq:1,device:'Mobile',source:'facebook',campaign:'december',ad:'quote'};
 assert.equal(readFunnel({...valid,email:'private@example.com'}).email,undefined);
@@ -13,6 +14,7 @@ for(const a of [{date:'2026-02-30'},{days:0},{days:1.5},{city:'Unknown'},{tech:'
 assert.equal(readFunnel({...valid,event:'step_view',answers:{notes:'not captured'}}).answers,undefined);
 assert.throws(()=>readFunnel({...valid,event:'answers_saved',answers:{days:1}}));
 assert.equal(readFunnel({...valid,event:'answers_saved',step:1,answers:{days:2,email:'never saved'}}).answers.email,undefined);
+assert.equal(readFunnel({...valid,event:'funnel_start',step:1}).event,'funnel_start');assert.throws(()=>readFunnel({...valid,event:'funnel_start',step:0}));
 const upserts=[];const mock={from:t=>({upsert:async(b,o)=>{upserts.push({t,b,o});return {error:null}}})};
 await saveFunnelConversion(mock,new Map(),'Lead',session);assert.equal(upserts.length,0);
 await saveFunnelConversion(mock,new Map([['funnel_measurement','allowed'],['funnel_context','{"device":"Mobile","email":"private@example.com"}']]),'Schedule',session);
@@ -33,9 +35,11 @@ await db.exec(readFileSync(new URL('../supabase/migrations/20261205234211_bookin
 await db.exec(`create table axis_book_events(event_id text primary key,submission_id uuid,event_name text,lead_payload jsonb);grant all on axis_book_events to service_role;`);
 await db.exec(readFileSync(new URL('../supabase/migrations/20261205235343_booking_partial_answers.sql',import.meta.url),'utf8'));
 
+await db.exec(readFileSync(new URL('../supabase/migrations/20261206051852_booking_start_tracking.sql',import.meta.url),'utf8'));
 const insert=async(s,step,event='step_view',seq=step+1,mins=60)=>db.query(`insert into axis_booking_funnel(id,session_id,event,step,seq,device,source,created_at) values($1,$2,$3,$4,$5,'Mobile','facebook',now()-make_interval(mins=>$6))`,[crypto.randomUUID(),s,event,step,seq,mins]);
 const stopped='00000000-0000-4000-8000-000000000002',active='00000000-0000-4000-8000-000000000003';
 for(const step of [0,1,2,3,4,5,7,8])await insert(session,step); // Outside-Valley path skips pricing.
+await insert(session,1,'funnel_start');
 await insert(session,5,'contact_saved');await insert(session,7,'request_saved');
 await insert(stopped,0);await insert(stopped,1);await insert(stopped,1,'step_view',3);await insert(stopped,1,'validation_error',4);await insert(stopped,0,'step_view',5,65); // Later sequence arrived earlier: last step must use sequence.
 await insert(active,0,'step_view',1,2);await insert(active,1,'step_view',2,1);

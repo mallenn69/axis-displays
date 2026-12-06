@@ -39,7 +39,7 @@ export function createFunnel(sessionId, getAnswers = () => ({})) {
               ? "google"
               : "direct"),
       campaign: clean(a.utm_campaign),
-      ad: clean(a.ad),
+      ad: clean(new URLSearchParams(location.search).get("ad") || "quote"),
     };
   };
   const event = (kind, step = lastStep, detail = "", answers) => {

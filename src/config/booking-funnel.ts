@@ -22,7 +22,7 @@ export const funnelCopy = {
   },
   steps: [
     "Landing page",
-    "Event date",
+    "Date / duration",
     "Occasion",
     "Guest count",
     "Location",
