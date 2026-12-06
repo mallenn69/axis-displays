@@ -36,6 +36,11 @@ await db.exec(`create table axis_book_events(event_id text primary key,submissio
 await db.exec(readFileSync(new URL('../supabase/migrations/20261205235343_booking_partial_answers.sql',import.meta.url),'utf8'));
 
 await db.exec(readFileSync(new URL('../supabase/migrations/20261206051852_booking_start_tracking.sql',import.meta.url),'utf8'));
+await db.exec("create table church_leads(email text not null constraint church_leads_email_check check(length(email) between 3 and 254),source text,booking_stage text)");
+await db.exec(readFileSync(new URL('../supabase/migrations/20261206163216_booking_contact_first.sql',import.meta.url),'utf8'));
+await db.exec("insert into church_leads values ('','rental','Schedule')");
+await assert.rejects(db.exec("insert into church_leads values ('','facebook',null)"));
+await assert.rejects(db.exec("insert into church_leads values ('','rental',null)"));
 const insert=async(s,step,event='step_view',seq=step+1,mins=60)=>db.query(`insert into axis_booking_funnel(id,session_id,event,step,seq,device,source,created_at) values($1,$2,$3,$4,$5,'Mobile','facebook',now()-make_interval(mins=>$6))`,[crypto.randomUUID(),s,event,step,seq,mins]);
 const stopped='00000000-0000-4000-8000-000000000002',active='00000000-0000-4000-8000-000000000003';
 for(const step of [0,1,2,3,4,5,7,8])await insert(session,step); // Outside-Valley path skips pricing.

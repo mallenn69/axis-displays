@@ -12,13 +12,22 @@ export const landingContent={
  installsTitle:'Real Axis installs',
  installsCaption:'Our wall. Our crew. Every event.',
  photos:[
-  {image:'real_install_church.webp',alt:'Front view of our installed LED wall and overhead panels',width:1200,height:900},
   {image:'real_install_crew.webp',alt:'Our crew installing overhead LED panels from a lift',width:1200,height:1600,position:'50% 65%'},
-  {image:'real_install_angle.webp',alt:'Side view of our LED wall and overhead panels in the sanctuary',width:1200,height:1600,position:'50% 70%'}
+  {image:'real_install_angle.webp',alt:'Side view of our LED wall and overhead panels in the sanctuary',width:1200,height:1600,position:'50% 70%'},
+  {image:'real_install_church.webp',alt:'Front view of our installed LED wall and overhead panels',width:1200,height:900}
  ],
  includesTitle:'Every rental includes',
  includes:['Delivery + setup','Tech on site','Teardown','Backup panels'],
  howTitle:'How it works',
  steps:['Pick your date','Get your price','We handle the rest'],
  repeatCta:'Choose your date'
+};
+
+export const funnelFormCopy={
+ contactTitle:'Where should we text your price?',
+ contactSub:'Just your name and number. Email is optional.',
+ estimateBasis:'Starting prices include one day, core metro delivery, setup, teardown and an on-site tech.',
+ refineTitle:'Refine your estimate (optional)',
+ refineSub:'Adjust the details below, or keep this starting estimate and we’ll confirm everything with you.',
+ notice:'Choose a date at least three days from today.'
 };

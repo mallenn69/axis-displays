@@ -7,8 +7,8 @@ export async function buildMetaEvent(data,req,booking,lead,attribution,time=Math
  const user_data={};
  const values={em:lead.email.trim().toLowerCase(),ph:lead.phone.replace(/\D/g,''),fn:lead.name.trim().toLowerCase().split(/\s+/)[0].replace(/[^\p{L}\p{N}]/gu,''),country:'us'};
  if(values.ph.length===10)values.ph='1'+values.ph;
- if(booking.details.city!=='Outside the Valley')values.st='az';
- if(!['Other Valley city','Outside the Valley'].includes(booking.details.city))values.ct=booking.details.city.toLowerCase().replace(/[^a-z]/g,'');
+ if(booking.details.city&&booking.details.city!=='Outside the Valley')values.st='az';
+ if(booking.details.city&&!['Other Valley city','Outside the Valley'].includes(booking.details.city))values.ct=booking.details.city.toLowerCase().replace(/[^a-z]/g,'');
  for(const [key,value] of Object.entries(values)){if(value)user_data[key]=[await sha256(value)]}
  const ip=req.headers.get('x-forwarded-for')?.split(',')[0]?.trim();if(ip&&ip.length<=45&&/^[\da-f:.]+$/i.test(ip))user_data.client_ip_address=ip;
  const ua=req.headers.get('user-agent');if(ua)user_data.client_user_agent=ua.slice(0,1024);

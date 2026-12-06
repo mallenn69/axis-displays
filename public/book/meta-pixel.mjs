@@ -1,5 +1,5 @@
-import {attribution} from './attribution.mjs?v=20261206-realphotos';
-import {META_ENABLED,META_PIXEL_ID} from './config.mjs?v=20261206-realphotos';
+import {attribution} from './attribution.mjs?v=20261206-contactfirst';
+import {META_ENABLED,META_PIXEL_ID} from './config.mjs?v=20261206-contactfirst';
 let initialized=false;
 const sent=new Set();
 function allowed(){

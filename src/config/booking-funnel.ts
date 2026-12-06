@@ -22,16 +22,16 @@ export const funnelCopy = {
   },
   steps: [
     "Landing page",
-    "Date / duration",
+    "Calendar opened",
     "Occasion",
-    "Guest count",
-    "Location",
+    "Guest count (previous flow)",
+    "Location (previous flow)",
     "Contact details",
     "Package pricing",
     "Confirm request",
     "Confirmation",
   ],
-  note: "Visits are page-load attempts, not unique people. A stopped visit has no activity for 30 minutes and no saved date request. Refreshing starts a new attempt. Outside-the-Valley requests skip package pricing.",
+  note: "Visits are page-load attempts, not unique people. A stopped visit has no activity for 30 minutes and no saved date request. Refreshing starts a new attempt. Contact now follows occasion. Days, guests and location are optional pricing refinements. Previous-flow steps remain visible for historical visits.",
   coverage:
     "Counts start when this tracking goes live. Browser privacy choices, blocked requests and connection loss can reduce coverage. Contact and request totals here are server-confirmed conversions for measured visits; the lead inbox remains the complete submission record.",
 };
